@@ -1,0 +1,15 @@
+node_modules
+extension/node_modules
+extension/.output
+extension/.wxt
+formatter
+public/styles
+vendor-source
+.folio-data
+.cache
+qa
+artifacts
+dist
+*.log
+package-lock.json
+extension/package-lock.json

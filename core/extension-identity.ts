@@ -1,0 +1,6 @@
+// Public development identity. This is not a signing secret.
+export const EXTENSION_PUBLIC_KEY =
+  'MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0mHDG8yevWqcbPOdh7PfFRgldL2byOhqJU3Z1CXsCASdEx0FLP/tPyioHDaj71huMJVcach4lVX+Zocstt16dPMsyv06SbapJFE46ifjUCQfOemnV74VB9riKg1a5gCydDVVTTjRThvJKn3fmOBfS+IKHrF/0gIqNY3FUoeXw+v4NSr7eguxtY8MSuF+6VkJcIRGYNcLt8x5kKoutltUb75Zodw0XFzbBW4AxHI+YClhIW26Ca5tevWvcMWj836McrRlgkrnIwBET8DCpV98Q1H2i31WYPlBNCPrqfcGnVuS0HcOw5nNN7JiHCMaDAQvEKnXuDwIYRNmKtD/6WyQEwIDAQAB';
+export const EXTENSION_ID = 'nbjfnfllcfomebcjocplcafoaldbofhb';
+export const EXTENSION_ORIGIN = 'chrome-extension://' + EXTENSION_ID;
+export const CONNECTOR_PROTOCOL = 2;

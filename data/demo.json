@@ -1,0 +1,226 @@
+[
+  {
+    "itemType": "journalArticle",
+    "title": "Deep learning",
+    "url": "https://doi.org/10.1038/nature14539",
+    "authors": [
+      {
+        "given": "Yann",
+        "family": "LeCun"
+      },
+      {
+        "given": "Yoshua",
+        "family": "Bengio"
+      },
+      {
+        "given": "Geoffrey",
+        "family": "Hinton"
+      }
+    ],
+    "year": 2015,
+    "language": "en-US",
+    "doi": "10.1038/nature14539",
+    "issuedDate": "2015-05-27",
+    "containerTitle": "Nature",
+    "volume": "521",
+    "issue": "7553",
+    "pages": "436-444",
+    "publisher": "Springer Science and Business Media LLC",
+    "issn": "0028-0836",
+    "notes": "# 收藏示例\n\n这是一条真实公开资料，用于测试文献类型、详情和引用排版。\n\n- [原始来源](https://doi.org/10.1038/nature14539)\n- 核对日期：2026-10-25\n- 元数据依据：Crossref DOI 注册元数据\n\n## 阅读笔记\n\n- [ ] 核对作者和出处\n- [ ] 查看 GB/T 7714-2015、ACM、IEEE 排版\n\n此空间与个人文献隔离，不参与云同步。",
+    "metrics": {
+      "citations": {
+        "value": 83980,
+        "source": "OpenAlex",
+        "updatedAt": "2026-10-25T12:50:50.560Z"
+      },
+      "impactFactor": null,
+      "jcr": null,
+      "cas": null
+    },
+    "citationLookup": {
+      "state": "available",
+      "message": "OpenAlex · 已核对标题",
+      "attemptedAt": "2026-10-25T12:50:50.560Z"
+    },
+    "demoCategories": [
+      "深度学习基础"
+    ]
+  },
+  {
+    "itemType": "conferencePaper",
+    "title": "Attention is All you Need",
+    "url": "https://papers.nips.cc/paper/7181-attention-is-all-you-need",
+    "authors": [
+      {
+        "family": "Vaswani",
+        "given": "Ashish"
+      },
+      {
+        "family": "Shazeer",
+        "given": "Noam"
+      },
+      {
+        "family": "Parmar",
+        "given": "Niki"
+      },
+      {
+        "family": "Uszkoreit",
+        "given": "Jakob"
+      },
+      {
+        "family": "Jones",
+        "given": "Llion"
+      },
+      {
+        "family": "Gomez",
+        "given": "Aidan N."
+      },
+      {
+        "family": "Kaiser",
+        "given": "Łukasz"
+      },
+      {
+        "family": "Polosukhin",
+        "given": "Illia"
+      }
+    ],
+    "year": 2017,
+    "language": "en-US",
+    "containerTitle": "Advances in Neural Information Processing Systems",
+    "volume": "30",
+    "eventTitle": "NeurIPS 2017",
+    "arxivId": "1706.03762",
+    "issuedDate": "2017",
+    "notes": "# 收藏示例\n\n这是一条真实公开资料，用于测试文献类型、详情和引用排版。\n\n- [原始来源](https://papers.nips.cc/paper/7181-attention-is-all-you-need)\n- 核对日期：2026-10-25\n- 元数据依据：NeurIPS 原始论文页面的 citation 元数据\n\n## 阅读笔记\n\n- [ ] 核对作者和出处\n- [ ] 查看 GB/T 7714-2015、ACM、IEEE 排版\n\n此空间与个人文献隔离，不参与云同步。",
+    "metrics": {
+      "citations": {
+        "value": 78340,
+        "source": "OpenAlex",
+        "updatedAt": "2026-10-25T12:50:50.560Z"
+      },
+      "impactFactor": null,
+      "jcr": null,
+      "cas": null
+    },
+    "citationLookup": {
+      "state": "available",
+      "message": "OpenAlex · 已核对标题",
+      "attemptedAt": "2026-10-25T12:50:50.560Z"
+    },
+    "demoCategories": [
+      "Transformer",
+      "深度学习基础"
+    ]
+  },
+  {
+    "itemType": "preprint",
+    "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+    "url": "https://arxiv.org/abs/2106.09685",
+    "authors": [
+      {
+        "family": "Hu",
+        "given": "Edward J."
+      },
+      {
+        "family": "Shen",
+        "given": "Yelong"
+      },
+      {
+        "family": "Wallis",
+        "given": "Phillip"
+      },
+      {
+        "family": "Allen-Zhu",
+        "given": "Zeyuan"
+      },
+      {
+        "family": "Li",
+        "given": "Yuanzhi"
+      },
+      {
+        "family": "Wang",
+        "given": "Shean"
+      },
+      {
+        "family": "Wang",
+        "given": "Lu"
+      },
+      {
+        "family": "Chen",
+        "given": "Weizhu"
+      }
+    ],
+    "year": 2021,
+    "language": "en-US",
+    "doi": "10.48550/arXiv.2106.09685",
+    "arxivId": "2106.09685",
+    "issuedDate": "2021-06-17",
+    "containerTitle": "arXiv",
+    "archive": "arXiv",
+    "archiveLocation": "2106.09685",
+    "notes": "# 收藏示例\n\n这是一条真实公开资料，用于测试文献类型、详情和引用排版。\n\n- [原始来源](https://arxiv.org/abs/2106.09685)\n- 核对日期：2026-10-25\n- 元数据依据：arXiv 原始记录的 citation 元数据，首次提交日期\n\n## 阅读笔记\n\n- [ ] 核对作者和出处\n- [ ] 查看 GB/T 7714-2015、ACM、IEEE 排版\n\n此空间与个人文献隔离，不参与云同步。",
+    "demoCategories": [
+      "参数高效微调",
+      "Transformer"
+    ]
+  },
+  {
+    "itemType": "book",
+    "title": "Deep Learning",
+    "url": "https://www.deeplearningbook.org/",
+    "authors": [
+      {
+        "given": "Ian",
+        "family": "Goodfellow"
+      },
+      {
+        "given": "Yoshua",
+        "family": "Bengio"
+      },
+      {
+        "given": "Aaron",
+        "family": "Courville"
+      }
+    ],
+    "year": 2016,
+    "language": "en-US",
+    "publisher": "MIT Press",
+    "publisherPlace": "Cambridge, MA",
+    "issuedDate": "2016",
+    "notes": "# 收藏示例\n\n这是一条真实公开资料，用于测试文献类型、详情和引用排版。\n\n- [原始来源](https://www.deeplearningbook.org/)\n- 核对日期：2026-10-25\n- 元数据依据：作者维护的图书官网及其 BibTeX 引用\n\n## 阅读笔记\n\n- [ ] 核对作者和出处\n- [ ] 查看 GB/T 7714-2015、ACM、IEEE 排版\n\n此空间与个人文献隔离，不参与云同步。",
+    "demoCategories": [
+      "深度学习基础"
+    ]
+  },
+  {
+    "itemType": "bookSection",
+    "title": "Deep Feedforward Networks",
+    "url": "https://www.deeplearningbook.org/contents/mlp.html",
+    "authors": [
+      {
+        "given": "Ian",
+        "family": "Goodfellow"
+      },
+      {
+        "given": "Yoshua",
+        "family": "Bengio"
+      },
+      {
+        "given": "Aaron",
+        "family": "Courville"
+      }
+    ],
+    "year": 2016,
+    "language": "en-US",
+    "containerTitle": "Deep Learning",
+    "publisher": "MIT Press",
+    "publisherPlace": "Cambridge, MA",
+    "number": "6",
+    "issuedDate": "2016",
+    "notes": "# 收藏示例\n\n这是一条真实公开资料，用于测试文献类型、详情和引用排版。\n\n- [原始来源](https://www.deeplearningbook.org/contents/mlp.html)\n- 核对日期：2026-10-25\n- 元数据依据：Deep Learning 第 6 章原始在线版本\n\n## 阅读笔记\n\n- [ ] 核对作者和出处\n- [ ] 查看 GB/T 7714-2015、ACM、IEEE 排版\n\n此空间与个人文献隔离，不参与云同步。",
+    "demoCategories": [
+      "深度学习基础"
+    ]
+  }
+]

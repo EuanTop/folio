@@ -1,0 +1,37 @@
+[
+  {
+    "itemType": "journalArticle",
+    "title": "Deep learning",
+    "url": "https://doi.org/10.1038/nature14539",
+    "metadataSource": "Crossref DOI 注册元数据",
+    "checkedAt": "2026-10-25"
+  },
+  {
+    "itemType": "conferencePaper",
+    "title": "Attention is All you Need",
+    "url": "https://papers.nips.cc/paper/7181-attention-is-all-you-need",
+    "metadataSource": "NeurIPS 原始论文页面的 citation 元数据",
+    "checkedAt": "2026-10-25"
+  },
+  {
+    "itemType": "preprint",
+    "title": "LoRA: Low-Rank Adaptation of Large Language Models",
+    "url": "https://arxiv.org/abs/2106.09685",
+    "metadataSource": "arXiv 原始记录的 citation 元数据，首次提交日期",
+    "checkedAt": "2026-10-25"
+  },
+  {
+    "itemType": "book",
+    "title": "Deep Learning",
+    "url": "https://www.deeplearningbook.org/",
+    "metadataSource": "作者维护的图书官网及其 BibTeX 引用",
+    "checkedAt": "2026-10-25"
+  },
+  {
+    "itemType": "bookSection",
+    "title": "Deep Feedforward Networks",
+    "url": "https://www.deeplearningbook.org/contents/mlp.html",
+    "metadataSource": "Deep Learning 第 6 章原始在线版本",
+    "checkedAt": "2026-10-25"
+  }
+]

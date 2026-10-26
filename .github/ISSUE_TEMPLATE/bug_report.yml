@@ -1,0 +1,22 @@
+name: Bug report
+description: Report a reproducible Folio problem
+body:
+  - type: markdown
+    attributes:
+      value: Do not upload tokens, personal library exports, PDFs or private Notion page URLs. Use SECURITY.md for vulnerabilities.
+  - type: input
+    id: version
+    attributes:
+      label: Folio version and browser version
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps, expected behavior and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Redacted error message and minimal synthetic example

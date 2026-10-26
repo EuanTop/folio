@@ -1,0 +1,84 @@
+import { test, expect } from 'vitest';
+import { PaperSchema, STYLES } from '../core/model.ts';
+import { formatBibliography, exportRTF } from '../core/format.ts';
+import { parseReferences, structuredExport } from '../core/import-export.ts';
+const paper = PaperSchema.parse({
+  id: 'paper-wang',
+  title: 'A reproducible study of vector fonts',
+  type: 'article-journal',
+  authors: [
+    { family: 'Wang', given: 'Yizhi' },
+    { family: 'Lian', given: 'Zhouhui' },
+  ],
+  year: 2021,
+  containerTitle: 'ACM Transactions on Graphics',
+  volume: '40',
+  issue: '6',
+  pages: '1-13',
+  doi: '10.1234/example',
+  citekey: 'wang2021vector',
+  createdAt: '2026-10-25',
+  updatedAt: '2026-10-25',
+});
+test.each(STYLES)('$label 离线生成参考列表', async ({ id }) => {
+  const result = await formatBibliography([paper], id);
+  expect(result.entries).toHaveLength(1);
+  expect(result.text).toMatch(/2021/);
+  expect(result.text).toMatch(/Wang/i);
+  expect(result.text).toMatch(/ACM/);
+  if (id === 'gbt2015') {
+    expect(result.text).toMatch(/\[J(?:\/OL)?\]/);
+    expect(result.text).toContain('[1]');
+  }
+  if (id === 'ieee') expect(result.text).toContain('[1]');
+});
+test('中文会议文献 GB/T 标识', async () => {
+  const result = await formatBibliography(
+    [
+      {
+        ...paper,
+        title: '矢量字体生成研究',
+        authors: [{ family: '王', given: '明' }],
+        type: 'paper-conference',
+        language: 'zh-CN',
+      },
+    ],
+    'gbt2015',
+  );
+  expect(result.text).toContain('王');
+  expect(result.text).toMatch(/\[C(?:\/OL)?\]/);
+});
+test('格式化 HTML 不执行文献标题中的标记', async () => {
+  const result = await formatBibliography(
+    [{ ...paper, title: '<script>alert(1)</script>' }],
+    'ieee',
+  );
+  expect(result.html).not.toContain('<script>');
+  expect(result.html).toContain('&lt;script&gt;');
+});
+test('BibTeX 引用键、标题和 DOI 往返', () => {
+  const text = structuredExport([paper], 'bibtex');
+  expect(text).toContain('@article{wang2021vector');
+  const imported = parseReferences(text)[0];
+  expect(imported.title).toBe(paper.title);
+  expect(imported.doi).toBe(paper.doi);
+  expect(imported.citekey).toBe(paper.citekey);
+});
+test.each(['ris', 'json'] as const)('%s 导出再导入', (format) => {
+  const p = parseReferences(structuredExport([paper], format))[0];
+  expect(p.title).toBe(paper.title);
+  expect(p.year).toBe(2021);
+});
+test('RTF 转义 Unicode、花括号与反斜杠', () => {
+  const result = exportRTF('中文{test}\\');
+  expect(result).toContain('\\u20013?');
+  expect(result).toContain('\\{test\\}\\\\');
+});
+
+test('缺失卷期不产生孤立标点', async () => {
+  const result = await formatBibliography(
+    [{ ...paper, type: 'paper-conference', volume: '', issue: '' }],
+    'gbt2015',
+  );
+  expect(result.text).not.toContain(':.');
+});

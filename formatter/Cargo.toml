@@ -1,0 +1,13 @@
+[package]
+name = "folio-formatter"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+
+[dependencies]
+hayagriva = { version = "=0.10.1", default-features = false, features = ["csl-json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[lib]
+crate-type = ["cdylib", "rlib"]

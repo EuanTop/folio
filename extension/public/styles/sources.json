@@ -1,0 +1,45 @@
+{
+  "retrievedAt": "2026-10-25",
+  "license": "CC-BY-SA-3.0",
+  "styles": [
+    {
+      "name": "china-national-standard-gb-t-7714-2015-numeric",
+      "source": "https://raw.githubusercontent.com/citation-style-language/styles/master/china-national-standard-gb-t-7714-2015-numeric.csl",
+      "sha256": "d9cd04f94bc21a99dc320d0a2230d5a1fb47e3634c17c5820cf975c40db3c0c7"
+    },
+    {
+      "name": "association-for-computing-machinery",
+      "source": "https://raw.githubusercontent.com/citation-style-language/styles/master/association-for-computing-machinery.csl",
+      "sha256": "085a33eac864b8a88cfcac2ff25929d038d82a5227b15bdd3b23309d1c418771"
+    },
+    {
+      "name": "ieee",
+      "source": "https://raw.githubusercontent.com/citation-style-language/styles/master/ieee.csl",
+      "sha256": "b4c7619fc16c45a31e4cc3271eab94ffe83192d3b4c7fc729470a3b459448de3"
+    },
+    {
+      "name": "apa",
+      "source": "https://raw.githubusercontent.com/citation-style-language/styles/master/apa.csl",
+      "sha256": "3917def5fc951b104d64216c3373096042368b9704ba269ca83c14ebaba889fc"
+    },
+    {
+      "name": "chicago-author-date",
+      "source": "https://raw.githubusercontent.com/citation-style-language/styles/master/chicago-author-date.csl",
+      "sha256": "002fade78d7e4fe9d42936a16b43a8066b097013f6255df40b1bfba6631eff9b"
+    },
+    {
+      "name": "vancouver",
+      "error": 404
+    },
+    {
+      "name": "harvard-cite-them-right",
+      "source": "https://raw.githubusercontent.com/citation-style-language/styles/master/harvard-cite-them-right.csl",
+      "sha256": "0ca3d2c7c881cd98cdd81098b5349f5921edf430498aa9a5a41918621cf7cc45"
+    },
+    {
+      "name": "modern-language-association",
+      "source": "https://raw.githubusercontent.com/citation-style-language/styles/master/modern-language-association.csl",
+      "sha256": "e1432698ef28938d044b06bd45ddcc57d6b974cec25f71007075646a11f99484"
+    }
+  ]
+}

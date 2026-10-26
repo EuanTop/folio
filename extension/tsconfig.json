@@ -1,0 +1,23 @@
+{
+  "extends": "./.wxt/tsconfig.json",
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "target": "ES2023",
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "jsx": "react-jsx"
+  },
+  "include": [
+    "entrypoints",
+    "connection.ts",
+    "extract.ts",
+    "icons.ts",
+    "wxt.config.ts",
+    ".wxt/wxt.d.ts"
+  ]
+}
