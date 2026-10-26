@@ -1,9 +1,13 @@
-# Security
+# 安全政策
 
-Do not post access tokens, authorization codes, PDFs, database backups, personal page URLs or Cloudflare configuration in public issues.
+## 报告安全问题
 
-Use GitHub's private vulnerability reporting when the repository's Security tab provides that option. Otherwise, open a minimal issue asking for a private reporting channel, without vulnerability details, exploit code or user data. Never disclose a vulnerability through a public issue merely because a private channel is unavailable.
+请优先使用仓库 Security 页面提供的私密漏洞报告入口。如果该入口不可用，请在 [Issues](https://github.com/EuanTop/folio/issues) 中仅说明需要私密联系渠道，不要公开漏洞细节或利用方法。
 
-A useful private report describes the affected version, reproduction steps with synthetic data, impact, and a proposed fix if available. There is currently no guaranteed response time or paid bug bounty.
+私密报告请包含受影响版本、使用示例数据的复现步骤和可能影响。目前项目不提供付费漏洞赏金或固定响应时限。
 
-The browser database contains user content and credentials protected by the browser profile and operating system; it is not a separately encrypted vault. Metadata backups exclude connection credentials and attachment bytes. OAuth application secrets belong only in the deployment platform's secret manager.
+## 保护个人数据
+
+请勿在公开 Issue、Pull Request 或截图中包含访问令牌、授权码、私人页面地址、文献库备份或个人附件。
+
+Folio 的本地数据与连接凭据依赖浏览器 Profile 和操作系统保护，并非独立加密保险库。数据存储和外部服务说明见 [隐私与数据使用说明](docs/privacy-policy.md)。

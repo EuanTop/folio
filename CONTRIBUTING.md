@@ -31,8 +31,7 @@ Build before the first test run: WXT generates its extension TypeScript configur
 | `src/` | React user interface |
 | `formatter/` | Independent Rust adapter, native test binary and offline WASM |
 | `cloudflare/notion-oauth/` | Optional OAuth service; secrets stay on the service |
-| `server/` | Legacy 0.2 tools and regression tests, not the browser runtime |
-| `docs/store/` | Store listing, permission explanations and submission checklist |
+| `server/` | Optional Node tools for a separate file-based library |
 
 ## Changes and review
 
@@ -44,4 +43,4 @@ Do not copy code from projects with incompatible licenses. Preserve third-party 
 
 The compiled default points to Folio's public OAuth broker. Forks should register their own Notion public integration and deploy their own broker; see [OAuth setup](docs/notion-oauth.md). The broker origin and exact manifest host permissions must agree. Do not impersonate the official extension identity or broaden CORS to arbitrary extension origins.
 
-The current repository includes legacy tools so old data remains recoverable. Changes to those tools must not imply that they access the current browser database.
+The optional Node tools use a separate file-based library. They do not access the extension database; keep browser features independent of a running local service.

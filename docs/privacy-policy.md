@@ -1,8 +1,8 @@
-# Folio privacy policy — publication draft
+# Privacy and data use
 
-Prepared: 2026-10-26. This draft describes the current 0.3 browser extension. Before publication, the publisher must add a monitored contact, publish a stable HTTPS copy, and replace this draft heading with an effective date.
+This document describes data handling in the Folio browser extension.
 
-Folio is a reference manager that stores a user's library in their browser. The application does not include advertising, analytics or tracking SDKs. Optional external services are described below. The publisher must not describe the application as transmitting no data.
+Folio is a reference manager that stores a user's library in their browser. The application does not include advertising, analytics or tracking SDKs. Optional external services are described below.
 
 ## Data and purpose
 
@@ -39,6 +39,6 @@ Data is transmitted to the services needed for features the user invokes or enab
 
 ## Contact and changes
 
-Publication blocker: the publisher must supply a monitored support/privacy contact and the stable policy URL before submitting the extension. The intended source repository is `EuanTop/folio`; its existence and support channels have not yet been established. A private reporting route must be set up before accepting confidential requests.
+For general questions about data handling, use [GitHub Issues](https://github.com/EuanTop/folio/issues) without including personal data. For sensitive reports, follow the [security policy](../SECURITY.md) to request a private channel before sharing details.
 
-Material changes will be reflected in the effective date and policy text, and in product disclosures when required. Third-party services and browser stores govern their own account and transaction data.
+Material changes will be reflected in this document and the project changelog. Third-party services and browser stores govern their own account and transaction data.

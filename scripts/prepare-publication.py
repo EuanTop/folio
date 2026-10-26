@@ -71,33 +71,22 @@ report = {
     'installedExtensionUnchangedByPackaging': True,
     'uploadedToStore': False, 'submittedForReview': False,
     'dependencyNoticeCount': len(json.loads((built / 'licenses/dependency-inventory.json').read_text())),
-    'pending': ['public_repository_and_CI', 'public_support_and_privacy_contacts',
-                'hosted_privacy_policy', 'developer_account_registration_and_2SV',
-                'real_product_screenshots', 'store_ID_and_broker_allowlist',
-                'store_identity_acceptance_and_first_sync', 'dependency_notice_review'],
 }
 report_file = root / 'artifacts/prepublication-report.json'
 report_file.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
 bundle = root / f'artifacts/Folio-{version}-publication-preparation.zip'
-instructions = f'''# Folio {version} 开源与商店准备包
+instructions = f'''# Folio {version}
 
-本包是待发布材料，不表示仓库已经公开或已提交 Google 审核。
+本包包含源码与 Chrome Web Store 格式的扩展构建产物。
 
-- Folio-{version}-source.zip：解压后的 folio/ 是独立源码根目录；包含 README、CONTRIBUTING、SECURITY、CI 和 docs/store/。应用代码 MIT，第三方文件保留各自许可。
-- Folio-{version}-chrome-web-store.zip：专用商店草稿上传包，manifest 在根目录。不要用源代码包或旧的混合安装包代替它。
-- prepublication-report.json：校验值、文件数量与未完成事项。
-- store-icon-128.png：当前应用图标；真实商店截图尚未制作。
+- Folio-{version}-source.zip：独立源码，开发环境和构建方式见其中的 CONTRIBUTING.md。
+- Folio-{version}-chrome-web-store.zip：编译后的扩展，manifest 位于 ZIP 根目录，不包含固定开发公钥。
+- prepublication-report.json：版本、文件数量、SHA-256 和打包检查结果。
+- store-icon-128.png：扩展图标。
 
-不要卸载目前已连接成功的开发版。商店若使用不同扩展 ID，会使用独立数据库；先导出元数据并单独备份附件，再进行迁移。
-
-下一步：
-1. 在 https://chrome.google.com/webstore/devconsole/ 注册开发者账号、核实费用并完成两步验证。注册及付款由账号本人操作。
-2. 恢复 GitHub 发布权限，准备目标仓库 EuanTop/folio；本次未创建或公开仓库。
-3. 确定可公开的支持/隐私联系方式，完成并托管 docs/privacy-policy.md。
-4. 按 docs/store/publishing.md 取得商店草稿 ID，配置并部署云端精确允许列表，再验收正式身份和首次同步。
-5. 补齐真实产品截图并复核第三方许可归属，再提交审核。
-
-构建与验证流程见源码 CONTRIBUTING.md，具体已完成检查及边界见 docs/verification.md。
+从源码安装见 https://github.com/EuanTop/folio#快速开始 。
+不同扩展 ID 使用独立的浏览器数据库。更换安装身份前请导出元数据并单独备份附件。
+本地产物不代表已上传商店或通过商店审核。
 '''
 with zipfile.ZipFile(bundle, 'w', compression=zipfile.ZIP_DEFLATED) as archive:
     for path in [source_zip, store_zip, report_file]:
