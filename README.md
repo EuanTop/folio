@@ -14,6 +14,7 @@
 </p>
 
 <p align="center">
+  <a href="README.en.md">English</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#核心能力">核心能力</a> ·
   <a href="docs/usage.md">使用指南</a> ·
@@ -48,7 +49,7 @@
 
 ## 快速开始
 
-当前版本 **0.3.3**，通过源码构建安装，支持 Chrome 和 Arc。
+当前版本 **0.3.3**，通过源码构建安装，适用于 Chrome、Arc 和 Dia 等 Chromium 浏览器。界面和内置示例根据浏览器语言显示简体中文或英文。
 
 ### 1. 构建扩展
 
@@ -65,7 +66,7 @@ npm run build
 
 ### 2. 加载到浏览器
 
-1. 打开 Chrome 的 `chrome://extensions` 或 Arc 的 `arc://extensions`。
+1. 打开浏览器的扩展管理页，例如 `chrome://extensions`、`arc://extensions` 或 `dia://extensions`。
 2. 开启「开发者模式」，点击「加载已解压的扩展程序」。
 3. 选择刚刚构建得到的 **`folio/artifacts/folio-connector`** 文件夹。
 4. 在扩展图标的右键菜单中选择「打开 Folio 文献库」。
@@ -73,6 +74,10 @@ npm run build
 安装完成后，日常使用直接打开扩展即可。想先看看效果，可以在「设置 → 文献库 → 载入示例空间」体验内置的公开论文示例。
 
 完整的开发环境与测试命令见 [贡献指南](CONTRIBUTING.md)。
+
+## Folio Skill
+
+开源仓库提供 [英文 Folio Skill](skills/folio/SKILL.md)。将整个 `skills/folio` 目录安装到 Agent 的技能目录。Skill 指导 Agent 通过浏览器收藏或导入文献、用程序导出引用，再核对出版方元数据。脚本在本仓库内运行，可从已导出的 Folio 元数据备份选取文献。
 
 ## 数据由你保管
 

@@ -16,7 +16,7 @@ import { formatBibliography } from '../core/format.ts';
 import { parseReferences, structuredExport } from '../core/import-export.ts';
 import { crossrefMetadata } from '../server/metadata.ts';
 import { extractReference } from '../extension/extract.ts';
-const example = () => {
+const example = (locale: 'zh' | 'en' = 'zh') => {
   const db = LibrarySchema.parse({
     schemaVersion: 1,
     revision: 0,
@@ -25,7 +25,7 @@ const example = () => {
     categories: [],
     memberships: [],
   });
-  loadDemoWorkspace(db);
+  loadDemoWorkspace(db, false, locale);
   return db;
 };
 afterEach(() => vi.unstubAllGlobals());
@@ -253,4 +253,23 @@ test('网页收藏识别 JSON-LD 数据集、软件、图书和普通网页，�
     href: 'https://papers.nips.cc/paper/7181-attention-is-all-you-need',
   });
   expect(extractReference().itemType).toBe('conferencePaper');
+});
+
+test('English and Chinese samples preserve the same sources, keys, and group memberships', () => {
+  const zh = example('zh');
+  const en = example('en');
+  validateRelations(en);
+  expect(en.workspaces[0].name).toBe('Sample Workspace');
+  expect(en.categories.map((category) => category.name)).toEqual([
+    'Deep Learning Foundations',
+    'Transformer',
+    'Parameter-Efficient Fine-Tuning',
+  ]);
+  expect(en.memberships).toEqual(zh.memberships);
+  for (const [index, paper] of en.papers.entries()) {
+    expect(paper.notes).toContain('[Original source]');
+    expect(paper.notes).toContain(paper.url);
+    expect(paper.title).toBe(zh.papers[index].title);
+    expect(paper.citekey).toBe(zh.papers[index].citekey);
+  }
 });

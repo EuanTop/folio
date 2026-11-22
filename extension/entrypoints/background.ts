@@ -1,3 +1,4 @@
+import { text } from '../../core/locale.ts';
 import { extractReference } from '../extract.ts';
 import { appURL, type AppRoute } from '../connection.ts';
 import { runtimeAPI, resumeTasks } from '../runtime/api.ts';
@@ -22,12 +23,12 @@ export default defineBackground(() => {
     await browser.contextMenus.removeAll();
     browser.contextMenus.create({
       id: 'folio-library',
-      title: '打开 Folio 文献库',
+      title: text('打开 Folio 文献库', 'Open Folio Library'),
       contexts: ['action', 'page', 'selection', 'link'],
     });
     browser.contextMenus.create({
       id: 'folio-settings',
-      title: 'Folio 设置',
+      title: text('Folio 设置', 'Folio Settings'),
       contexts: ['action', 'page', 'selection', 'link'],
     });
   }

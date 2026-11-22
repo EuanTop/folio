@@ -1,3 +1,4 @@
+import { text } from '../core/locale.ts';
 import { useEffect, useRef, useState } from 'react';
 import { ArrowSquareOutIcon, CheckCircleIcon, CloudArrowUpIcon } from '@phosphor-icons/react';
 import { api } from './api.ts';
@@ -41,7 +42,14 @@ export function SyncSettings({
         setOAuth(v.oauthReady);
         setAuthProgress(v);
         if (v.attempt === 'pending') setWaiting(true);
-        if (v.attempt === 'failed') setError(v.message || '上次授权未完成，请重新连接。');
+        if (v.attempt === 'failed')
+          setError(
+            v.message ||
+              text(
+                '上次授权未完成，请重新连接。',
+                'Authorization did not finish. Please reconnect.',
+              ),
+          );
         if (v.attempt === 'complete') {
           await load();
           await findPages('');
@@ -52,7 +60,8 @@ export function SyncSettings({
   useEffect(() => {
     setError(
       provider === 'notion' && authProgress.stage === 'failed'
-        ? authProgress.message || '上次授权未完成，请重新连接。'
+        ? authProgress.message ||
+            text('上次授权未完成，请重新连接。', 'Authorization did not finish. Please reconnect.')
         : '',
     );
     setConflict(null);
@@ -67,7 +76,12 @@ export function SyncSettings({
       if (stopped) return;
       if (Date.now() >= deadline) {
         setWaiting(false);
-        setError('授权尚未完成，请重新连接 Notion。');
+        setError(
+          text(
+            '授权尚未完成，请重新连接 Notion。',
+            'Authorization is incomplete. Reconnect Notion.',
+          ),
+        );
         return;
       }
       try {
@@ -77,12 +91,23 @@ export function SyncSettings({
         setAuthProgress(info);
         if (!info.oauthReady) {
           setWaiting(false);
-          setError('Notion 账号连接尚未开通，需要项目方完成配置。');
+          setError(
+            text(
+              'Notion 账号连接尚未开通，需要项目方完成配置。',
+              'Notion account connection is not configured for this installation.',
+            ),
+          );
           return;
         }
         if (info.attempt === 'failed') {
           setWaiting(false);
-          setError(info.message || '授权未完成或已过期，请重新连接。');
+          setError(
+            info.message ||
+              text(
+                '授权未完成或已过期，请重新连接。',
+                'Authorization did not finish or has expired. Please reconnect.',
+              ),
+          );
           return;
         }
         if (info.attempt === 'complete') {
@@ -140,7 +165,12 @@ export function SyncSettings({
   async function authorize() {
     if (busy || waiting) return;
     if (!oauth) {
-      setError('Notion 账号连接尚未开通，需要项目方注册并发布授权服务。你无需申请 Token。');
+      setError(
+        text(
+          'Notion 账号连接尚未开通，需要项目方注册并发布授权服务。你无需申请 Token。',
+          'Notion account connection is unavailable in this installation. You do not need to obtain a token.',
+        ),
+      );
       return;
     }
     setBusy(true);
@@ -152,11 +182,17 @@ export function SyncSettings({
       popup = window.open('about:blank', 'folio-notion', 'width=720,height=780');
       authWindow.current = popup;
       await permission;
-      if (!popup) throw Error('请允许 Folio 打开 Notion 授权窗口后重试');
+      if (!popup)
+        throw Error(
+          text(
+            '请允许 Folio 打开 Notion 授权窗口后重试',
+            'Allow Folio to open the Notion authorization window, then retry.',
+          ),
+        );
       const result = await api('/sync/notion/oauth/start', {});
       setAuthProgress({
         stage: 'waiting',
-        message: '等待你在 Notion 完成授权…',
+        message: text('等待你在 Notion 完成授权…', 'Waiting for authorization in Notion…'),
         expiresAt: result.expiresAt,
       });
       popup.location.assign(result.url);
@@ -180,7 +216,11 @@ export function SyncSettings({
       } else {
         setConflict(null);
         onRestore({ library: await api('/library') });
-        notify(result.job.warnings.length ? '同步完成，请查看提醒' : '同步完成');
+        notify(
+          result.job.warnings.length
+            ? text('同步完成，请查看提醒', 'Sync completed. Review the warnings.')
+            : text('同步完成', 'Sync complete'),
+        );
       }
       await load();
     });
@@ -188,15 +228,17 @@ export function SyncSettings({
   if (!status)
     return (
       <section>
-        <h3>同步存储</h3>
-        <p className={error ? 'error' : 'muted'}>{error || '正在读取连接…'}</p>
+        <h3>{text('同步存储', 'Sync')}</h3>
+        <p className={error ? 'error' : 'muted'}>
+          {error || text('正在读取连接…', 'Loading connection…')}
+        </p>
       </section>
     );
   const cfg = provider ? status.config[provider] : null;
   const job = provider ? status.jobs.find((j: any) => j.provider === provider) : null;
   return (
     <section className="sync-settings">
-      <h3>同步存储</h3>
+      <h3>{text('同步存储', 'Sync')}</h3>
       <div className="provider-cards">
         {(['notion'] as const).map((p) => {
           const c = status.config[p];
@@ -211,7 +253,11 @@ export function SyncSettings({
                 <strong>Notion</strong>
                 {c.enabled && <CheckCircleIcon className="connected-icon" size={17} />}
               </div>
-              <span>{c.enabled ? c.parentPageName || '已连接' : '设置连接'}</span>
+              <span>
+                {c.enabled
+                  ? c.parentPageName || text('已连接', 'Connected')
+                  : text('设置连接', 'Set up connection')}
+              </span>
             </button>
           );
         })}
@@ -228,14 +274,14 @@ export function SyncSettings({
                 setError('');
               }}
             >
-              收起
+              {text('收起', 'Collapse')}
             </button>
           </header>
           {cfg.enabled ? (
             <>
               <div className="connected-location">
                 <CheckCircleIcon size={20} />
-                <span>{cfg.parentPageName || '已连接页面'}</span>
+                <span>{cfg.parentPageName || text('已连接页面', 'Connected page')}</span>
                 <button
                   className="text-button"
                   onClick={() =>
@@ -245,7 +291,7 @@ export function SyncSettings({
                     })
                   }
                 >
-                  更换位置
+                  {text('更换位置', 'Change location')}
                 </button>
               </div>
               <label className="sync-auto">
@@ -259,11 +305,11 @@ export function SyncSettings({
                     )
                   }
                 />{' '}
-                自动同步
+                {text('自动同步', 'Automatic sync')}
               </label>
               <div className="detail-actions">
                 <button className="button primary" disabled={busy} onClick={() => sync(provider)}>
-                  {busy ? '同步中…' : '立即同步'}
+                  {busy ? text('同步中…', 'Syncing…') : text('立即同步', 'Sync now')}
                 </button>
                 <button
                   className="button quiet"
@@ -271,11 +317,13 @@ export function SyncSettings({
                   onClick={() =>
                     run(async () => {
                       setStatus(await api('/sync/disconnect/' + provider, {}));
-                      notify('连接已断开，远端数据保留');
+                      notify(
+                        text('连接已断开，远端数据保留', 'Disconnected. Remote data was retained.'),
+                      );
                     })
                   }
                 >
-                  断开连接
+                  {text('断开连接', 'Disconnect')}
                 </button>
               </div>
             </>
@@ -285,24 +333,35 @@ export function SyncSettings({
                 <div className="connection-step">
                   <span className="step-index">1</span>
                   <div>
-                    <h4>连接 Notion 账号</h4>
-                    <p>如浏览器提示站点访问，请先允许；随后在 Notion 中选择可访问的页面。</p>
+                    <h4>{text('连接 Notion 账号', 'Connect your Notion account')}</h4>
+                    <p>
+                      {text(
+                        '如浏览器提示站点访问，请先允许；随后在 Notion 中选择可访问的页面。',
+                        'Allow browser access if prompted, then select the pages to share in Notion.',
+                      )}
+                    </p>
                     <button
                       className="button primary"
                       disabled={busy || waiting}
                       onClick={authorize}
                     >
                       <ArrowSquareOutIcon size={16} />
-                      {waiting ? '等待授权完成…' : '连接 Notion'}
+                      {waiting
+                        ? text('等待授权完成…', 'Waiting for authorization…')
+                        : text('连接 Notion', 'Connect Notion')}
                     </button>
                     {oauth === false && (
                       <p className="micro muted">
-                        账号连接服务尚未开通，需由 Folio 项目方完成配置。
+                        {text(
+                          '账号连接服务尚未开通，需由 Folio 项目方完成配置。',
+                          'The service for connecting accounts is not configured.',
+                        )}
                       </p>
                     )}
                     {waiting && (
                       <p className="micro muted" role="status" aria-live="polite">
-                        {authProgress.message || '正在确认 Notion 授权结果…'}
+                        {authProgress.message ||
+                          text('正在确认 Notion 授权结果…', 'Checking Notion authorization…')}
                       </p>
                     )}
                     {waiting && (
@@ -316,7 +375,7 @@ export function SyncSettings({
                           );
                         }}
                       >
-                        取消等待
+                        {text('取消等待', 'Stop waiting')}
                       </button>
                     )}
                   </div>
@@ -325,9 +384,9 @@ export function SyncSettings({
               {cfg.hasToken && (
                 <div className="connected-location">
                   <CheckCircleIcon size={18} />
-                  <span>Notion 账号已授权</span>
+                  <span>{text('Notion 账号已授权', 'Notion account authorized')}</span>
                   <button className="text-button" disabled={busy || waiting} onClick={authorize}>
-                    重新授权
+                    {text('重新授权', 'Reauthorize')}
                   </button>
                 </div>
               )}
@@ -335,7 +394,7 @@ export function SyncSettings({
                 <div className="connection-step">
                   <span className="step-index">2</span>
                   <div>
-                    <h4>选择存储页面</h4>
+                    <h4>{text('选择存储页面', 'Choose a storage page')}</h4>
                     <form
                       className="page-search"
                       onSubmit={(e) => {
@@ -344,13 +403,13 @@ export function SyncSettings({
                       }}
                     >
                       <input
-                        aria-label="搜索 Notion 页面"
+                        aria-label={text('搜索 Notion 页面', 'Search Notion pages')}
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
-                        placeholder="搜索已授权页面"
+                        placeholder={text('搜索已授权页面', 'Search authorized pages')}
                       />
                       <button className="button" disabled={busy}>
-                        搜索
+                        {text('搜索', 'Search')}
                       </button>
                     </form>
                     <div className="page-options">
@@ -367,7 +426,10 @@ export function SyncSettings({
                       ))}
                       {!pages.length && !busy && (
                         <p className="muted micro">
-                          没有可访问页面。请在 Notion 中授权一个页面后刷新。
+                          {text(
+                            '没有可访问页面。请在 Notion 中授权一个页面后刷新。',
+                            'No accessible pages. Share a page with Folio in Notion, then refresh.',
+                          )}
                         </p>
                       )}
                     </div>
@@ -377,7 +439,7 @@ export function SyncSettings({
                         disabled={busy}
                         onClick={() => findPages(query, true)}
                       >
-                        更多页面
+                        {text('更多页面', 'More pages')}
                       </button>
                     )}
                     <button
@@ -388,16 +450,21 @@ export function SyncSettings({
                           setStatus(
                             await api('/sync/notion/select-page', { pageId: selectedPage }),
                           );
-                          notify('存储页面已连接');
+                          notify(text('存储页面已连接', 'Storage page connected'));
                         })
                       }
                     >
-                      使用此页面
+                      {text('使用此页面', 'Use this page')}
                     </button>
                   </div>
                 </div>
               )}
-              <p className="micro muted">保存文献、指标、笔记和恢复快照；PDF 文件仍需单独备份。</p>
+              <p className="micro muted">
+                {text(
+                  '保存文献、指标、笔记和恢复快照；PDF 文件仍需单独备份。',
+                  'Syncs references, metrics, notes, and recovery snapshots. Back up PDF attachments separately.',
+                )}
+              </p>
             </>
           ) : null}
           {job && (
@@ -405,10 +472,10 @@ export function SyncSettings({
               {
                 (
                   {
-                    running: '同步中',
-                    done: '已同步',
-                    failed: '同步失败',
-                    conflict: '待解决冲突',
+                    running: text('同步中', 'Syncing'),
+                    done: text('已同步', 'Synced'),
+                    failed: text('同步失败', 'Sync failed'),
+                    conflict: text('待解决冲突', 'Conflict to resolve'),
                   } as any
                 )[job.status]
               }{' '}
@@ -416,7 +483,9 @@ export function SyncSettings({
               {job.error && <p className="error">{job.error}</p>}
               {job.warnings?.length > 0 && (
                 <details>
-                  <summary>{job.warnings.length} 项提醒</summary>
+                  <summary>
+                    {text(`${job.warnings.length} 项提醒`, `Warnings: ${job.warnings.length}`)}
+                  </summary>
                   {job.warnings.map((w: string, i: number) => (
                     <p key={i}>{w}</p>
                   ))}
@@ -443,7 +512,7 @@ export function SyncSettings({
               })
             }
           >
-            检查连接
+            {text('检查连接', 'Check connection')}
           </button>
           <a
             className="text-button"
@@ -451,7 +520,7 @@ export function SyncSettings({
             target="_blank"
             rel="noreferrer"
           >
-            在浏览器检查服务
+            {text('在浏览器检查服务', 'Check the service in your browser')}
           </a>
         </div>
       )}
@@ -462,27 +531,46 @@ export function SyncSettings({
       )}
       {conflict && provider && (
         <div className="sync-conflict">
-          <strong>两边存在不同内容</strong>
+          <strong>{text('两边存在不同内容', 'The local and remote libraries differ')}</strong>
           <p>
-            本地 {conflict.localPapers} 篇，远端 {conflict.remotePapers} 篇。恢复前会备份本地数据。
+            {text(
+              `本地 ${conflict.localPapers} 篇，远端 ${conflict.remotePapers} 篇。恢复前会备份本地数据。`,
+              `Local references: ${conflict.localPapers}. Remote references: ${conflict.remotePapers}. Folio backs up local data before restoring.`,
+            )}
           </p>
           <button
             className="button"
             disabled={busy}
             onClick={() => {
-              if (window.confirm('使用本地文献库作为远端最新版本？')) void sync(provider, 'push');
+              if (
+                window.confirm(
+                  text(
+                    '使用本地文献库作为远端最新版本？',
+                    'Replace the remote library with the local version?',
+                  ),
+                )
+              )
+                void sync(provider, 'push');
             }}
           >
-            使用本地版本
+            {text('使用本地版本', 'Use local version')}
           </button>
           <button
             className="button"
             disabled={busy}
             onClick={() => {
-              if (window.confirm('使用远端快照替换本地元数据？')) void sync(provider, 'pull');
+              if (
+                window.confirm(
+                  text(
+                    '使用远端快照替换本地元数据？',
+                    'Replace local metadata with the remote snapshot?',
+                  ),
+                )
+              )
+                void sync(provider, 'pull');
             }}
           >
-            恢复远端版本
+            {text('恢复远端版本', 'Restore remote version')}
           </button>
         </div>
       )}

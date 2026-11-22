@@ -451,3 +451,21 @@ test('WASM 七种样式与原排版引擎一致，覆盖全部 37 种类型', as
   }
   win.close();
 }, 20000);
+
+test.each([
+  ['en-GB', 'My Library', 'Sample Workspace', '[Original source]'],
+  ['zh-CN', '我的文献', '示例工作空间', '原始来源'],
+])('new browser library follows %s', async (language, personalName, sampleName, noteLabel) => {
+  vi.stubGlobal('navigator', { language });
+  const { BrowserStore } = await import('../extension/runtime/store.ts');
+  const store = new BrowserStore();
+  await store.initialize();
+  const library = await store.read();
+  expect(library.workspaces.map(({ name }) => name)).toEqual([personalName, sampleName]);
+  expect(library.papers[0].notes).toContain(noteLabel);
+  await store.transaction((db) => {
+    db.workspaces[0].name = 'Custom workspace';
+  });
+  await store.initialize();
+  expect((await store.read()).workspaces[0].name).toBe('Custom workspace');
+});

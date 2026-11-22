@@ -26,6 +26,7 @@ vi.mock('../src/api.ts', () => ({
 let root: Root, host: HTMLDivElement;
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+  vi.stubGlobal('navigator', { language: 'zh-CN' });
   vi.stubGlobal('browser', { permissions: { request: vi.fn(async () => true) } });
   host = document.createElement('div');
   document.body.append(host);
@@ -215,4 +216,21 @@ test.each([true, false])('点击中请求权限，等待决定后才开始 OAuth
     opened.mockRestore();
     vi.mocked(api).mockImplementation(previous);
   }
+});
+
+test('English browser shows English credential onboarding', async () => {
+  vi.stubGlobal('navigator', { language: 'en-US' });
+  await act(() =>
+    root.render(
+      <CredentialSetup
+        provider="easyscholar"
+        value=""
+        onChange={() => {}}
+        onConnect={() => {}}
+        busy={false}
+      />,
+    ),
+  );
+  expect(host.textContent).toContain('Get an API key');
+  expect(host.textContent).toContain('I have a key');
 });

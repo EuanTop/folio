@@ -5,6 +5,7 @@ import { addPaper, validateRelations } from '../../core/library-operations.ts';
 import { LibrarySchema, PaperSchema, STYLES } from '../../core/model.ts';
 import { normalizeItemType, ITEM_TYPES } from '../../core/item-types.ts';
 import { updateNotes } from '../../core/notes.ts';
+import { uiLocale } from '../../core/locale.ts';
 import { loadDemoWorkspace } from '../../core/demo.ts';
 import { markManualMetricChanges } from '../../core/journal-metrics.ts';
 import { formatBibliography, exportRTF } from './format.ts';
@@ -356,7 +357,7 @@ app.post('/api/connector/capture', async (c) => {
 });
 app.post('/api/demo', async (c) => {
   const body = z.object({ reset: z.boolean().default(false) }).parse(await c.req.json());
-  return c.json(await store.transaction((db) => loadDemoWorkspace(db, body.reset)));
+  return c.json(await store.transaction((db) => loadDemoWorkspace(db, body.reset, uiLocale())));
 });
 
 app.post('/api/attachments/:id', async (c) => {

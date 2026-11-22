@@ -1,3 +1,4 @@
+import { text } from '../core/locale.ts';
 import { useEffect, useState } from 'react';
 import {
   CheckCircleIcon,
@@ -60,7 +61,7 @@ export function JournalSettings({ notify }: { notify: (text: string) => void }) 
   const later = () => setTimeout(() => void load().catch((e) => setError(e.message)), 500);
   return (
     <section className="journal-settings">
-      <h3>期刊指标</h3>
+      <h3>{text('期刊指标', 'Journal metrics')}</h3>
       <div className="provider-cards">
         <button
           className={'provider-card ' + (mode === 'online' ? 'selected' : '')}
@@ -74,7 +75,11 @@ export function JournalSettings({ notify }: { notify: (text: string) => void }) 
             <strong>easyScholar</strong>
             {status?.connected && <CheckCircleIcon className="connected-icon" size={17} />}
           </div>
-          <span>{status?.connected ? '已连接 · 自动补齐' : '设置连接 · 获取密钥'}</span>
+          <span>
+            {status?.connected
+              ? text('已连接 · 自动补齐', 'Connected · Automatic updates')
+              : text('设置连接 · 获取密钥', 'Set up connection · Get an API key')}
+          </span>
         </button>
         <button
           className={'provider-card ' + (mode === 'local' ? 'selected' : '')}
@@ -85,9 +90,13 @@ export function JournalSettings({ notify }: { notify: (text: string) => void }) 
         >
           <div className="provider-title">
             <UploadSimpleIcon size={21} />
-            <strong>本地指标表</strong>
+            <strong>{text('本地指标表', 'Local metrics table')}</strong>
           </div>
-          <span>{status?.localCount ? `${status.localCount} 种期刊` : '导入 CSV / JSON'}</span>
+          <span>
+            {status?.localCount
+              ? text(`${status.localCount} 种期刊`, `Journals: ${status.localCount}`)
+              : text('导入 CSV / JSON', 'Import CSV / JSON')}
+          </span>
         </button>
       </div>
       {mode === 'online' && (
@@ -95,18 +104,23 @@ export function JournalSettings({ notify }: { notify: (text: string) => void }) 
           {status?.connected ? (
             <div className="connected-location">
               <CheckCircleIcon size={20} />
-              <span>easyScholar 已连接</span>
+              <span>{text('easyScholar 已连接', 'easyScholar connected')}</span>
               <button
                 className="text-button"
                 disabled={busy || status.job.state === 'running'}
                 onClick={() =>
                   void run(async () => {
                     setStatus(await api('/journal-metrics/disconnect', {}));
-                    notify('连接已断开，已有指标保留');
+                    notify(
+                      text(
+                        '连接已断开，已有指标保留',
+                        'Disconnected. Existing metrics were retained.',
+                      ),
+                    );
                   })
                 }
               >
-                断开
+                {text('断开', 'Disconnect')}
               </button>
             </div>
           ) : (
@@ -119,7 +133,12 @@ export function JournalSettings({ notify }: { notify: (text: string) => void }) 
                 void run(async () => {
                   setStatus(await api('/journal-metrics/connect', { secretKey: key }));
                   setKey('');
-                  notify('已连接，正在后台补齐期刊指标');
+                  notify(
+                    text(
+                      '已连接，正在后台补齐期刊指标',
+                      'Connected. Journal metrics are updating in the background.',
+                    ),
+                  );
                   later();
                 })
               }
@@ -131,7 +150,7 @@ export function JournalSettings({ notify }: { notify: (text: string) => void }) 
         <div className="connection-wizard">
           <label className="button file-label">
             <UploadSimpleIcon size={16} />
-            选择指标表
+            {text('选择指标表', 'Select a metrics file')}
             <input
               type="file"
               accept=".csv,.json,.tsv"
@@ -143,7 +162,10 @@ export function JournalSettings({ notify }: { notify: (text: string) => void }) 
                 setPreview(null);
                 setFile(null);
                 void run(async () => {
-                  if (selected.size > 20_000_000) throw Error('指标表最大 20 MB');
+                  if (selected.size > 20_000_000)
+                    throw Error(
+                      text('指标表最大 20 MB', 'The metrics file must be 20 MB or smaller.'),
+                    );
                   const next = { text: await selected.text(), source: selected.name };
                   setFile(next);
                   setYear('');
@@ -156,19 +178,22 @@ export function JournalSettings({ notify }: { notify: (text: string) => void }) 
             <>
               <p className="micro">
                 {file.source}
-                {preview ? ` · ${preview.count} 条记录` : ''}
+                {preview ? text(` · ${preview.count} 条记录`, ` · Records: ${preview.count}`) : ''}
               </p>
               <details className="data-location">
-                <summary>补充指标年度</summary>
+                <summary>{text('补充指标年度', 'Supply a metrics year')}</summary>
                 <label className="field">
-                  仅用于表内未注明年度的值
+                  {text(
+                    '仅用于表内未注明年度的值',
+                    'Applies only to values with no year in the source',
+                  )}
                   <input
                     type="number"
                     min="1900"
                     max="2200"
                     value={year}
                     onChange={(e) => setYear(e.target.value)}
-                    placeholder="以数据源注明年度为准"
+                    placeholder={text('以数据源注明年度为准', 'Use the year stated in the source')}
                   />
                 </label>
               </details>
@@ -176,8 +201,14 @@ export function JournalSettings({ notify }: { notify: (text: string) => void }) 
                 <>
                   <p className="micro muted">
                     {preview.years.length
-                      ? `已识别年度：${preview.years.join('、')}`
-                      : '年度未注明，将保留待确认标记'}
+                      ? text(
+                          `已识别年度：${preview.years.join('、')}`,
+                          `Detected years: ${preview.years.join(', ')}`,
+                        )
+                      : text(
+                          '年度未注明，将保留待确认标记',
+                          'Unknown years will remain unconfirmed',
+                        )}
                   </p>
                   <button
                     className="button primary"
@@ -187,18 +218,28 @@ export function JournalSettings({ notify }: { notify: (text: string) => void }) 
                         setStatus(await api('/journal-metrics/import', body()));
                         setFile(null);
                         setPreview(null);
-                        notify('指标表已导入，正在匹配文献');
+                        notify(
+                          text(
+                            '指标表已导入，正在匹配文献',
+                            'Metrics imported. Matching references now.',
+                          ),
+                        );
                         later();
                       })
                     }
                   >
-                    导入并补齐
+                    {text('导入并补齐', 'Import and match')}
                   </button>
                 </>
               )}
             </>
           )}
-          <p className="micro muted">自动识别常见 IF、JCR、中科院分区列名，优先按 ISSN 匹配。</p>
+          <p className="micro muted">
+            {text(
+              '自动识别常见 IF、JCR、中科院分区列名，优先按 ISSN 匹配。',
+              'Recognizes common IF, JCR, and CAS column names and matches by ISSN first.',
+            )}
+          </p>
         </div>
       )}
       {(status?.connected || status?.localCount > 0) && (
@@ -218,13 +259,18 @@ export function JournalSettings({ notify }: { notify: (text: string) => void }) 
               className={status.job.state === 'running' ? 'spin' : ''}
             />
             {status.job.state === 'running'
-              ? `补齐中 ${status.job.updated + status.job.failed}/${status.job.total}`
-              : '更新期刊指标'}
+              ? text(
+                  `补齐中 ${status.job.updated + status.job.failed}/${status.job.total}`,
+                  `Updating ${status.job.updated + status.job.failed}/${status.job.total}`,
+                )
+              : text('更新期刊指标', 'Update journal metrics')}
           </button>
           {status.job.state === 'done' && (
             <span className="micro muted">
-              已更新 {status.job.updated} 篇
-              {status.job.failed ? ` · ${status.job.failed} 篇未完成` : ''}
+              {text(`已更新 ${status.job.updated} 篇`, `Updated: ${status.job.updated}`)}
+              {status.job.failed
+                ? text(` · ${status.job.failed} 篇未完成`, ` · Incomplete: ${status.job.failed}`)
+                : ''}
             </span>
           )}
         </div>

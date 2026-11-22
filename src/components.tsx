@@ -1,3 +1,5 @@
+import { referenceLabel } from './reference-labels.ts';
+import { categoryName, text } from '../core/locale.ts';
 import {
   ITEM_TYPES,
   TYPE_GROUPS,
@@ -95,7 +97,7 @@ export function Modal({
       >
         <header>
           <h2>{title}</h2>
-          <button className="icon-button" aria-label="关闭" onClick={onClose}>
+          <button className="icon-button" aria-label={text('关闭', 'Close')} onClick={onClose}>
             <XIcon size={20} />
           </button>
         </header>
@@ -135,13 +137,13 @@ export function NameDialog({
         }}
       >
         <label className="field">
-          名称
+          {text('名称', 'Name')}
           <input
             autoFocus
             value={name}
             maxLength={60}
             onChange={(e) => setName(e.target.value)}
-            placeholder="输入名称"
+            placeholder={text('输入名称', 'Enter a name')}
             required
           />
         </label>
@@ -152,10 +154,10 @@ export function NameDialog({
         )}
         <footer>
           <button type="button" className="button quiet" onClick={onClose}>
-            取消
+            {text('取消', 'Cancel')}
           </button>
           <button className="button primary" disabled={busy || !name.trim()}>
-            {busy ? '保存中…' : '保存'}
+            {busy ? text('保存中…', 'Saving…') : text('保存', 'Save')}
           </button>
         </footer>
       </form>
@@ -219,7 +221,12 @@ export function ExportPanel({
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
-      notify('剪贴板暂不可用，请下载参考列表');
+      notify(
+        text(
+          '剪贴板暂不可用，请下载参考列表',
+          'Clipboard unavailable. Download the bibliography instead.',
+        ),
+      );
     }
   }
   async function save() {
@@ -235,24 +242,39 @@ export function ExportPanel({
             ? 'application/rtf'
             : 'text/plain;charset=utf-8',
       );
-      notify('已导出参考列表');
+      notify(text('已导出参考列表', 'Bibliography exported'));
     } catch (e) {
       notify((e as Error).message);
     }
   }
   return (
-    <section className="export-panel" role="dialog" aria-label="导出参考文献">
+    <section
+      className="export-panel"
+      role="dialog"
+      aria-label={text('导出参考文献', 'Export references')}
+    >
       <header>
         <h3>
-          导出参考文献 <span>{ids.length} 篇</span>
+          {text('导出参考文献', 'Export references')} <span>{ids.length} 篇</span>
         </h3>
-        <button className="icon-button small" aria-label="关闭导出" onClick={onClose}>
+        <button
+          className="icon-button small"
+          aria-label={text('关闭导出', 'Close export')}
+          onClick={onClose}
+        >
           <XIcon size={17} />
         </button>
       </header>
-      {isDemo && <p className="sample-export-note">公开文献示例 · 引用前请核对原始来源。</p>}
+      {isDemo && (
+        <p className="sample-export-note">
+          {text(
+            '公开文献示例 · 引用前请核对原始来源。',
+            'Public sample · Verify the original source before citing.',
+          )}
+        </p>
+      )}
       <label className="style-picker">
-        <span className="sr-only">参考文献样式</span>
+        <span className="sr-only">{text('参考文献样式', 'Citation style')}</span>
         <select value={style} onChange={(e) => setStyle(e.target.value)}>
           {STYLES.map((s) => (
             <option value={s.id} key={s.id}>
@@ -266,7 +288,7 @@ export function ExportPanel({
         {busy ? (
           <div className="loading">
             <SpinnerGapIcon className="spin" />
-            正在排版
+            {text('正在排版', 'Formatting')}
           </div>
         ) : error ? (
           <p className="error" role="alert">
@@ -284,8 +306,12 @@ export function ExportPanel({
       </div>
       <footer>
         <label className="format-select">
-          <span className="sr-only">下载格式</span>
-          <select aria-label="下载格式" value={format} onChange={(e) => setFormat(e.target.value)}>
+          <span className="sr-only">{text('下载格式', 'Download format')}</span>
+          <select
+            aria-label={text('下载格式', 'Download format')}
+            value={format}
+            onChange={(e) => setFormat(e.target.value)}
+          >
             <option value="txt">TXT</option>
             <option value="html">HTML</option>
             <option value="rtf">RTF</option>
@@ -297,7 +323,7 @@ export function ExportPanel({
         <div className="button-group">
           <button
             className="button square"
-            aria-label="下载参考列表"
+            aria-label={text('下载参考列表', 'Download bibliography')}
             disabled={busy || !!error}
             onClick={save}
           >
@@ -305,7 +331,7 @@ export function ExportPanel({
           </button>
           <button className="button primary" disabled={!data || busy} onClick={copy}>
             {copied ? <CheckIcon size={18} /> : <CopyIcon size={18} />}
-            {copied ? '已复制' : '复制'}
+            {copied ? text('已复制', 'Copied') : text('复制', 'Copy')}
           </button>
         </div>
       </footer>
@@ -377,7 +403,10 @@ export function PaperForm({
     try {
       let result;
       if (mode === 'import') {
-        if (!importFile) throw new Error('请选择 BibTeX、RIS 或 CSL-JSON 文件');
+        if (!importFile)
+          throw new Error(
+            text('请选择 BibTeX、RIS 或 CSL-JSON 文件', 'Choose a BibTeX, RIS, or CSL-JSON file.'),
+          );
         result = await api('/import', { text: await importFile.text(), workspaceId, categoryIds });
       } else {
         const value = { ...draft, authors: parseAuthors(authors) };
@@ -409,15 +438,19 @@ export function PaperForm({
     field('metrics', metrics);
   };
   return (
-    <Modal title={paper ? '编辑文献信息' : '添加文献'} onClose={onClose} wide>
+    <Modal
+      title={paper ? text('编辑文献信息', 'Edit reference') : text('添加文献', 'Add reference')}
+      onClose={onClose}
+      wide
+    >
       <form onSubmit={save}>
         {!paper && (
           <div className="segmented">
             {(
               [
                 ['doi', 'DOI / arXiv'],
-                ['manual', '手动填写'],
-                ['import', '导入文件'],
+                ['manual', text('手动填写', 'Enter manually')],
+                ['import', text('导入文件', 'Import file')],
               ] as const
             ).map(([id, name]) => (
               <button
@@ -437,7 +470,7 @@ export function PaperForm({
         {mode === 'doi' ? (
           <div className="doi-form">
             <label className="field">
-              DOI 或 arXiv 编号
+              {text('DOI 或 arXiv 编号', 'DOI or arXiv ID')}
               <input
                 autoFocus
                 value={identifier}
@@ -457,13 +490,16 @@ export function PaperForm({
               disabled={!identifier.trim() || busy}
               onClick={resolve}
             >
-              {busy ? <SpinnerGapIcon className="spin" /> : null}获取文献信息
+              {busy ? <SpinnerGapIcon className="spin" /> : null}
+              {text('获取文献信息', 'Fetch metadata')}
             </button>
           </div>
         ) : mode === 'import' ? (
           <label className="drop-input">
             <UploadSimpleIcon size={30} />
-            <strong>{importFile?.name || '选择文献文件'}</strong>
+            <strong>
+              {importFile?.name || text('选择文献文件', 'Select a bibliography file')}
+            </strong>
             <span>BibTeX、RIS、CSL-JSON</span>
             <input
               type="file"
@@ -474,7 +510,7 @@ export function PaperForm({
         ) : (
           <div className="form-fields">
             <label className="field full">
-              标题
+              {text('标题', 'Title')}
               <input
                 autoFocus
                 required
@@ -483,16 +519,16 @@ export function PaperForm({
               />
             </label>
             <label className="field full">
-              作者
+              {text('作者', 'Authors')}
               <input
                 value={authors}
                 onChange={(e) => setAuthors(e.target.value)}
-                placeholder="姓, 名; @机构名称"
+                placeholder={text('姓, 名; @机构名称', 'Family, Given; @Organization')}
               />
             </label>
             <div className="field-row">
               <label className="field">
-                年份
+                {text('年份', 'Year')}
                 <input
                   type="number"
                   min="1000"
@@ -508,7 +544,7 @@ export function PaperForm({
                 />
               </label>
               <label className="field">
-                文献类型
+                {text('文献类型', 'Item type')}
                 <select
                   value={definition.id}
                   onChange={(e) => {
@@ -517,10 +553,10 @@ export function PaperForm({
                   }}
                 >
                   {TYPE_GROUPS.map((group) => (
-                    <optgroup label={group} key={group}>
+                    <optgroup label={referenceLabel(group)} key={group}>
                       {ITEM_TYPES.filter((t) => t.group === group).map((t) => (
                         <option value={t.id} key={t.id}>
-                          {t.label}
+                          {referenceLabel(t.label)}
                         </option>
                       ))}
                     </optgroup>
@@ -530,14 +566,14 @@ export function PaperForm({
             </div>
             <label className="field full">
               {definition.id === 'bookSection'
-                ? '书名'
+                ? text('书名', 'Book title')
                 : definition.id === 'webpage'
-                  ? '网站 / 平台'
+                  ? text('网站 / 平台', 'Website / platform')
                   : definition.id === 'journalArticle'
-                    ? '期刊'
+                    ? text('期刊', 'Journal')
                     : definition.id === 'conferencePaper'
-                      ? '论文集 / 会议'
-                      : '所属出版物 / 平台'}
+                      ? text('论文集 / 会议', 'Proceedings / conference')
+                      : text('所属出版物 / 平台', 'Publication / platform')}
               <input
                 value={draft.containerTitle || ''}
                 onChange={(e) => field('containerTitle', e.target.value)}
@@ -549,11 +585,11 @@ export function PaperForm({
                 <input value={draft.doi || ''} onChange={(e) => field('doi', e.target.value)} />
               </label>
               <label className="field">
-                引用键
+                {text('引用键', 'Citation key')}
                 <input
                   value={draft.citekey || ''}
                   onChange={(e) => field('citekey', e.target.value)}
-                  placeholder="自动生成"
+                  placeholder={text('自动生成', 'Generated automatically')}
                 />
               </label>
             </div>
@@ -561,7 +597,7 @@ export function PaperForm({
               <div className="field-row type-fields">
                 {relevantFields.map((f) => (
                   <label className="field" key={f.key}>
-                    {f.label}
+                    {referenceLabel(f.label)}
                     <input
                       value={String(draft[f.key] || '')}
                       onChange={(e) => field(f.key, e.target.value)}
@@ -572,7 +608,7 @@ export function PaperForm({
             )}
             {definition.fields.includes('recipient' as never) && (
               <label className="field">
-                收件人
+                {text('收件人', 'Recipient')}
                 <input
                   value={draft.recipient || ''}
                   onChange={(e) => field('recipient', e.target.value)}
@@ -580,10 +616,10 @@ export function PaperForm({
               </label>
             )}
             <details>
-              <summary>更多出版字段</summary>
+              <summary>{text('更多出版字段', 'More publication fields')}</summary>
               <div className="field-row">
                 <label className="field">
-                  出版日期
+                  {text('出版日期', 'Publication date')}
                   <input
                     type="date"
                     value={draft.issuedDate || ''}
@@ -597,7 +633,7 @@ export function PaperForm({
                   />
                 </label>
                 <label className="field">
-                  访问日期
+                  {text('访问日期', 'Access date')}
                   <input
                     type="date"
                     value={draft.accessedDate || ''}
@@ -606,21 +642,21 @@ export function PaperForm({
                 </label>
               </div>
               <label className="field">
-                出版者 / 学校 / 机构
+                {text('出版者 / 学校 / 机构', 'Publisher / school / organization')}
                 <input
                   value={draft.publisher || ''}
                   onChange={(e) => field('publisher', e.target.value)}
                 />
               </label>
               <label className="field">
-                编者
+                {text('编者', 'Editors')}
                 <input
                   value={authorsText({ authors: draft.editors })}
                   onChange={(e) => field('editors', parseAuthors(e.target.value))}
                 />
               </label>
               <label className="field">
-                译者
+                {text('译者', 'Translators')}
                 <input
                   value={authorsText({ authors: draft.translators })}
                   onChange={(e) => field('translators', parseAuthors(e.target.value))}
@@ -628,7 +664,7 @@ export function PaperForm({
               </label>
               {!relevantFields.some((f) => f.key === 'publisherPlace') && (
                 <label className="field">
-                  出版地
+                  {text('出版地', 'Place of publication')}
                   <input
                     value={draft.publisherPlace || ''}
                     onChange={(e) => field('publisherPlace', e.target.value)}
@@ -637,9 +673,9 @@ export function PaperForm({
               )}
             </details>
             <details>
-              <summary>更多字段与指标</summary>
+              <summary>{text('更多字段与指标', 'More fields and metrics')}</summary>
               <label className="field">
-                原文链接
+                {text('原文链接', 'Source URL')}
                 <input
                   type="url"
                   value={draft.url || ''}
@@ -649,7 +685,7 @@ export function PaperForm({
               <div className="field-row">
                 {(['volume', 'issue', 'pages'] as const).map((key, i) => (
                   <label className="field" key={key}>
-                    {['卷', '期', '页码'][i]}
+                    {[text('卷', 'Volume'), text('期', 'Issue'), text('页码', 'Pages')][i]}
                     <input value={draft[key] || ''} onChange={(e) => field(key, e.target.value)} />
                   </label>
                 ))}
@@ -659,14 +695,22 @@ export function PaperForm({
                 return (
                   <div className="metric-edit" key={key}>
                     <label className="field">
-                      {['被引次数', '影响因子', 'JCR 分区', '中科院分区'][i]}
+                      {
+                        [
+                          text('被引次数', 'Citation count'),
+                          text('影响因子', 'Impact factor'),
+                          text('JCR 分区', 'JCR quartile'),
+                          text('中科院分区', 'CAS quartile'),
+                        ][i]
+                      }
                       {key === 'jcr' || key === 'cas' ? (
                         <select
                           value={metric?.value || ''}
                           onChange={(e) =>
                             updateMetric(key, {
                               value: e.target.value,
-                              source: key === 'jcr' ? 'JCR' : '中科院分区表',
+                              source:
+                                key === 'jcr' ? 'JCR' : text('中科院分区表', 'CAS quartile table'),
                               year: new Date().getFullYear() - 1,
                             })
                           }
@@ -676,7 +720,9 @@ export function PaperForm({
                             ? ['Q1', 'Q2', 'Q3', 'Q4']
                             : ['1区', '2区', '3区', '4区']
                           ).map((q) => (
-                            <option key={q}>{q}</option>
+                            <option key={q} value={q}>
+                              {key === 'cas' ? text(q, `Quartile ${q.slice(0, 1)}`) : q}
+                            </option>
                           ))}
                         </select>
                       ) : (
@@ -688,7 +734,7 @@ export function PaperForm({
                           onChange={(e) =>
                             updateMetric(key, {
                               value: e.target.value === '' ? '' : Number(e.target.value),
-                              source: metric?.source || '手动录入',
+                              source: metric?.source || text('手动录入', 'Manual entry'),
                               ...(key === 'impactFactor'
                                 ? { year: new Date().getFullYear() - 1 }
                                 : {}),
@@ -698,7 +744,7 @@ export function PaperForm({
                       )}
                     </label>
                     <label className="field">
-                      来源
+                      {text('来源', 'Source')}
                       <input
                         disabled={!metric}
                         value={metric?.source || ''}
@@ -708,7 +754,7 @@ export function PaperForm({
                       />
                     </label>
                     <label className="field small-field">
-                      年度
+                      {text('年度', 'Year')}
                       <input
                         type="number"
                         disabled={!metric}
@@ -731,7 +777,7 @@ export function PaperForm({
         )}
         <footer>
           <button className="button quiet" type="button" onClick={onClose}>
-            取消
+            {text('取消', 'Cancel')}
           </button>
           {mode !== 'doi' && (
             <button
@@ -742,7 +788,11 @@ export function PaperForm({
                 (mode === 'import' && !importFile)
               }
             >
-              {busy ? '保存中…' : mode === 'import' ? '导入' : '保存'}
+              {busy
+                ? text('保存中…', 'Saving…')
+                : mode === 'import'
+                  ? text('导入', 'Import')
+                  : text('保存', 'Save')}
             </button>
           )}
         </footer>
@@ -770,7 +820,7 @@ export function AssignDialog({
   const [selected, setSelected] = useState(ids.length === 1 ? membership?.categoryIds || [] : []);
   const [error, setError] = useState('');
   return (
-    <Modal title="设置分类" onClose={onClose}>
+    <Modal title={text('设置分类', 'Set categories')} onClose={onClose}>
       <div className="category-checks">
         {categories.map((c) => (
           <label key={c.id}>
@@ -783,16 +833,23 @@ export function AssignDialog({
                 )
               }
             />
-            {c.name}
+            {categoryName(c)}
           </label>
         ))}
-        {!categories.length && <p className="muted">先在顶部新增分类。</p>}
+        {!categories.length && (
+          <p className="muted">{text('先在顶部新增分类。', 'Create a category above first.')}</p>
+        )}
       </div>
-      <p className="muted micro">保存将替换所选文献的分类；不选择时归入“未分类”。</p>
+      <p className="muted micro">
+        {text(
+          '保存将替换所选文献的分类；不选择时归入“未分类”。',
+          "Saving replaces the selected references' categories. Leave all unchecked to uncategorize them.",
+        )}
+      </p>
       {error && <p className="error">{error}</p>}
       <footer>
         <button className="button quiet" onClick={onClose}>
-          取消
+          {text('取消', 'Cancel')}
         </button>
         <button
           className="button primary"
@@ -810,7 +867,7 @@ export function AssignDialog({
             }
           }}
         >
-          保存
+          {text('保存', 'Save')}
         </button>
       </footer>
     </Modal>
@@ -835,24 +892,24 @@ export function PaperDetail({
     form.append('file', file);
     try {
       onRefresh(await api('/attachments/' + paper.id, form));
-      notify('附件已保存');
+      notify(text('附件已保存', 'Attachment saved'));
     } catch (e) {
       notify((e as Error).message);
     }
   }
   return (
-    <Modal title="文献详情" onClose={onClose} detail>
+    <Modal title={text('文献详情', 'Reference details')} onClose={onClose} detail>
       <div className="paper-detail">
         <div className="eyebrow">
           <ItemIcon paper={paper} size={16} />
-          {itemDefinition(paper).label}
+          {referenceLabel(itemDefinition(paper).label)}
           {paper.year ? ` · ${paper.year}` : ''}
         </div>
         <h2>{paper.title}</h2>
         <div className="paper-detail-grid">
           <div className="paper-information">
             <dl className="bibliographic-fields">
-              <dt>作者</dt>
+              <dt>{text('作者', 'Authors')}</dt>
               <dd>
                 <div className="detail-author-list">
                   {paper.authors.map((a, i) => (
@@ -860,74 +917,74 @@ export function PaperDetail({
                   ))}
                 </div>
               </dd>
-              <dt>{itemSource(paper).label}</dt>
-              <dd>{itemSource(paper).value || '待补充'}</dd>
-              <dt>出版信息</dt>
+              <dt>{referenceLabel(itemSource(paper).label)}</dt>
+              <dd>{itemSource(paper).value || text('待补充', 'Missing')}</dd>
+              <dt>{text('出版信息', 'Publication details')}</dt>
               <dd>
                 {[
                   paper.year ? String(paper.year) : '',
-                  paper.volume ? `卷 ${paper.volume}` : '',
-                  paper.issue ? `期 ${paper.issue}` : '',
-                  paper.pages ? `页 ${paper.pages}` : '',
+                  paper.volume ? `${text('卷', 'Vol.')} ${paper.volume}` : '',
+                  paper.issue ? `${text('期', 'No.')} ${paper.issue}` : '',
+                  paper.pages ? `${text('页', 'pp.')} ${paper.pages}` : '',
                 ]
                   .filter(Boolean)
-                  .join(' · ') || '待补充'}
+                  .join(' · ') || text('待补充', 'Missing')}
               </dd>
               {paper.publisher && paper.publisher !== itemSource(paper).value && (
                 <>
-                  <dt>出版者</dt>
+                  <dt>{text('出版者', 'Publisher')}</dt>
                   <dd>{paper.publisher}</dd>
                 </>
               )}
               {BIBLIO_FIELDS.filter((f) => paper[f.key]).map((f) => (
                 <Fragment key={f.key}>
-                  <dt>{f.label}</dt>
+                  <dt>{referenceLabel(f.label)}</dt>
                   <dd>{paper[f.key]}</dd>
                 </Fragment>
               ))}
               {paper.editors.length > 0 && (
                 <>
-                  <dt>编者</dt>
+                  <dt>{text('编者', 'Editors')}</dt>
                   <dd>{paper.editors.map(authorName).join('; ')}</dd>
                 </>
               )}
               {paper.translators.length > 0 && (
                 <>
-                  <dt>译者</dt>
+                  <dt>{text('译者', 'Translators')}</dt>
                   <dd>{paper.translators.map(authorName).join('; ')}</dd>
                 </>
               )}
               {paper.issuedDate && (
                 <>
-                  <dt>出版日期</dt>
+                  <dt>{text('出版日期', 'Publication date')}</dt>
                   <dd>{paper.issuedDate}</dd>
                 </>
               )}
               {paper.accessedDate && (
                 <>
-                  <dt>访问日期</dt>
+                  <dt>{text('访问日期', 'Access date')}</dt>
                   <dd>{paper.accessedDate}</dd>
                 </>
               )}
               {paper.recipient && (
                 <>
-                  <dt>收件人</dt>
+                  <dt>{text('收件人', 'Recipient')}</dt>
                   <dd>{paper.recipient}</dd>
                 </>
               )}
               <dt>DOI</dt>
               <dd>{paper.doi || '—'}</dd>
-              <dt>引用键</dt>
+              <dt>{text('引用键', 'Citation key')}</dt>
               <dd>{paper.citekey}</dd>
             </dl>
             <div className="detail-actions">
               <button className="button" onClick={onEdit}>
-                编辑信息
+                {text('编辑信息', 'Edit details')}
               </button>
               {paper.url && (
                 <a className="button" href={paper.url} target="_blank" rel="noreferrer">
                   <ArrowSquareOutIcon size={16} />
-                  原文
+                  {text('原文', 'Original source')}
                 </a>
               )}
               <button
@@ -937,7 +994,7 @@ export function PaperDetail({
                   setBusy(true);
                   try {
                     onRefresh(await api('/metrics/' + paper.id, {}));
-                    notify('被引量已更新');
+                    notify(text('被引量已更新', 'Citation count updated'));
                   } catch (e) {
                     notify((e as Error).message);
                   } finally {
@@ -946,7 +1003,7 @@ export function PaperDetail({
                 }}
               >
                 <ArrowsClockwiseIcon size={16} className={busy ? 'spin' : ''} />
-                更新被引
+                {text('更新被引', 'Update citation count')}
               </button>
               {paper.type === 'article-journal' && (
                 <button
@@ -956,7 +1013,7 @@ export function PaperDetail({
                     setBusy(true);
                     try {
                       onRefresh(await api('/journal-metrics/papers/' + paper.id, {}));
-                      notify('期刊指标已更新');
+                      notify(text('期刊指标已更新', 'Journal metrics updated'));
                     } catch (e) {
                       notify((e as Error).message);
                     } finally {
@@ -964,7 +1021,7 @@ export function PaperDetail({
                     }
                   }}
                 >
-                  更新期刊指标
+                  {text('更新期刊指标', 'Update journal metrics')}
                 </button>
               )}
             </div>
@@ -976,10 +1033,10 @@ export function PaperDetail({
                     <span>
                       {
                         {
-                          citations: '被引次数',
-                          impactFactor: '影响因子',
-                          jcr: 'JCR 分区',
-                          cas: '中科院分区',
+                          citations: text('被引次数', 'Citation count'),
+                          impactFactor: text('影响因子', 'Impact factor'),
+                          jcr: text('JCR 分区', 'JCR quartile'),
+                          cas: text('中科院分区', 'CAS quartile'),
                         }[key]
                       }
                     </span>
@@ -991,12 +1048,18 @@ export function PaperDetail({
             </div>
             {paper.journalMetrics && (
               <details>
-                <summary>期刊指标来源与学科</summary>
+                <summary>
+                  {text('期刊指标来源与学科', 'Journal metric sources and subjects')}
+                </summary>
                 {paper.journalMetrics.values.map((value, index) => (
                   <p className="micro" key={index}>
-                    {{ impactFactor: 'IF', jcr: 'JCR', cas: '中科院' }[value.metric]} ·{' '}
-                    {value.value} · {value.year || '年度待确认'}
-                    {value.scope === 'broad' ? ' · 大类' : value.scope === 'small' ? ' · 小类' : ''}
+                    {{ impactFactor: 'IF', jcr: 'JCR', cas: text('中科院', 'CAS') }[value.metric]} ·{' '}
+                    {value.value} · {value.year || text('年度待确认', 'Year unconfirmed')}
+                    {value.scope === 'broad'
+                      ? text(' · 大类', ' · Broad subject')
+                      : value.scope === 'small'
+                        ? text(' · 小类', ' · Narrow subject')
+                        : ''}
                     {value.category ? ' · ' + value.category : ''}
                     <span className="muted"> · {value.source || paper.journalMetrics!.source}</span>
                   </p>
@@ -1008,12 +1071,12 @@ export function PaperDetail({
             )}
             {paper.abstract && (
               <details>
-                <summary>摘要</summary>
+                <summary>{text('摘要', 'Abstract')}</summary>
                 <p className="abstract">{paper.abstract}</p>
               </details>
             )}
             <section className="attachments">
-              <h4>附件</h4>
+              <h4>{text('附件', 'Attachments')}</h4>
               {paper.attachments.map((file) => (
                 <button
                   className="attachment-link"
@@ -1029,7 +1092,7 @@ export function PaperDetail({
               ))}
               <label className="button quiet file-label">
                 <UploadSimpleIcon size={16} />
-                添加附件
+                {text('添加附件', 'Add attachment')}
                 <input
                   type="file"
                   onChange={(e) => {
@@ -1040,7 +1103,9 @@ export function PaperDetail({
               </label>
             </section>
           </div>
-          <Suspense fallback={<p className="muted micro">正在载入笔记…</p>}>
+          <Suspense
+            fallback={<p className="muted micro">{text('正在载入笔记…', 'Loading notes…')}</p>}
+          >
             <NoteEditor key={paper.id} paper={paper} onRefresh={onRefresh} />
           </Suspense>
         </div>
@@ -1058,28 +1123,33 @@ export function Settings({
   onRestore: (result: any) => void;
 }) {
   return (
-    <Modal title="设置" onClose={onClose} wide>
+    <Modal title={text('设置', 'Settings')} onClose={onClose} wide>
       <div className="settings">
         <SyncSettings notify={notify} onRestore={onRestore} />
         <JournalSettings notify={notify} />
         <section>
-          <h3>文献库</h3>
+          <h3>{text('文献库', 'Library')}</h3>
           <button
             className="button"
             onClick={async () => {
               try {
                 onRestore(await api('/demo', {}));
-                notify('示例空间已准备好，可从侧栏选择');
+                notify(
+                  text(
+                    '示例空间已准备好，可从侧栏选择',
+                    'The sample workspace is available in the sidebar.',
+                  ),
+                );
                 onClose();
               } catch (e) {
                 notify((e as Error).message);
               }
             }}
           >
-            载入示例空间
+            {text('载入示例空间', 'Load sample workspace')}
           </button>
           <details className="data-location">
-            <summary>数据存储位置</summary>
+            <summary>{text('数据存储位置', 'Data storage')}</summary>
             <p className="path-text">{sessionInfo.dataDirectory}</p>
           </details>
           <div className="detail-actions">
@@ -1093,20 +1163,28 @@ export function Settings({
                 )
               }
             >
-              备份元数据
+              {text('备份元数据', 'Back up metadata')}
             </button>
             <label className="button file-label">
-              恢复备份
+              {text('恢复备份', 'Restore backup')}
               <input
                 type="file"
                 accept=".json"
                 onChange={async (e) => {
                   const file = e.target.files?.[0];
                   if (!file) return;
-                  if (!window.confirm('恢复会替换当前元数据，现有元数据会自动备份。继续？')) return;
+                  if (
+                    !window.confirm(
+                      text(
+                        '恢复会替换当前元数据，现有元数据会自动备份。继续？',
+                        'Restore replaces current metadata and automatically backs it up. Continue?',
+                      ),
+                    )
+                  )
+                    return;
                   try {
                     onRestore(await api('/restore', JSON.parse(await file.text())));
-                    notify('备份已恢复');
+                    notify(text('备份已恢复', 'Backup restored'));
                     onClose();
                   } catch (err) {
                     notify((err as Error).message);
@@ -1115,14 +1193,22 @@ export function Settings({
               />
             </label>
           </div>
-          <p className="micro muted">元数据备份不含附件文件；附件保存在当前浏览器中。</p>
+          <p className="micro muted">
+            {text(
+              '元数据备份不含附件文件；附件保存在当前浏览器中。',
+              'Metadata backups do not include attachment files. Attachments stay in this browser.',
+            )}
+          </p>
           <details className="data-location">
-            <summary>从旧版 Folio 迁移</summary>
+            <summary>{text('从旧版 Folio 迁移', 'Migrate from legacy Folio')}</summary>
             <p className="micro muted">
-              选择旧版的 .folio-data 文件夹，导入文献、笔记与附件。原文件保留；Notion 需要重新授权。
+              {text(
+                '选择旧版的 .folio-data 文件夹，导入文献、笔记与附件。原文件保留；Notion 需要重新授权。',
+                'Choose the old .folio-data folder to import references, notes, and attachments. Original files stay in place. Reconnect Notion afterwards.',
+              )}
             </p>
             <label className="button file-label">
-              选择旧文献库文件夹
+              {text('选择旧文献库文件夹', 'Choose legacy library folder')}
               <input
                 type="file"
                 multiple
@@ -1135,8 +1221,14 @@ export function Settings({
                     onRestore(result);
                     notify(
                       result.missing
-                        ? `文献已导入，${result.missing} 个附件文件未找到，请检查原文件夹`
-                        : '旧版文献、笔记和附件已导入',
+                        ? text(
+                            `文献已导入，${result.missing} 个附件文件未找到，请检查原文件夹`,
+                            `References imported. ${result.missing} attachments are missing from the original folder.`,
+                          )
+                        : text(
+                            '旧版文献、笔记和附件已导入',
+                            'Legacy references, notes, and attachments imported',
+                          ),
                     );
                   } catch (error) {
                     notify((error as Error).message);

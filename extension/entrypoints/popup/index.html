@@ -8,9 +8,16 @@
   <body>
     <header class="app-header">
       <div class="brand">folio<span>.</span></div>
-      <button id="settings" class="connection-state" aria-label="打开 Folio 设置">
+      <button
+        id="settings"
+        class="connection-state"
+        aria-label="打开 Folio 设置"
+        data-en-label="Open Folio settings"
+      >
         <span id="connection-dot" class="status-dot"></span
-        ><span id="connection-label">正在读取文献库</span><i data-icon="GearSix"></i>
+        ><span id="connection-label"
+          ><span data-en-text="Loading library">正在读取文献库</span></span
+        ><i data-icon="GearSix"></i>
       </button>
     </header>
     <section id="setup" class="setup">
@@ -19,43 +26,68 @@
         ><span class="art-link" data-icon="Link"></span
         ><span class="art-folio"><img src="/icons/48.png" alt="" /></span>
       </div>
-      <h1 id="setup-title">文献收藏，随手可得</h1>
-      <p id="setup-caption">正在准备文献库…</p>
+      <h1 id="setup-title">
+        <span data-en-text="Save references as you browse">文献收藏，随手可得</span>
+      </h1>
+      <p id="setup-caption"><span data-en-text="Preparing your library…">正在准备文献库…</span></p>
       <button id="connect" class="button primary" disabled>
-        <span id="connect-label">正在准备…</span><i data-icon="ArrowRight"></i>
+        <span id="connect-label"><span data-en-text="Getting ready…">正在准备…</span></span
+        ><i data-icon="ArrowRight"></i>
       </button>
-      <p class="quiet-caption">文献保存在当前浏览器，可离线使用</p>
+      <p class="quiet-caption">
+        <span data-en-text="Your library stays in this browser and works offline"
+          >文献保存在当前浏览器，可离线使用</span
+        >
+      </p>
     </section>
     <main id="main" hidden>
       <article class="paper-card">
         <span id="paper-icon" class="paper-icon" aria-hidden="true"></span>
         <div class="paper-copy">
           <div id="paper-type" class="eyebrow"></div>
-          <h1 id="title">正在读取文献…</h1>
+          <h1 id="title"><span data-en-text="Reading reference…">正在读取文献…</span></h1>
           <p id="authors" class="authors"></p>
           <p id="metadata" class="venue"></p>
         </div>
       </article>
       <section class="destination">
-        <label class="field-caption" for="workspace">收藏到</label>
+        <label class="field-caption" for="workspace"
+          ><span data-en-text="Save to">收藏到</span></label
+        >
         <div class="select-wrap">
           <i data-icon="Books"></i
-          ><select id="workspace" aria-label="收藏工作空间"></select
+          ><select
+            id="workspace"
+            aria-label="收藏工作空间"
+            data-en-label="Destination workspace"
+          ></select
           ><i class="select-caret" data-icon="CaretDown"></i>
         </div>
-        <div id="categories" class="categories" aria-label="文献分类"></div>
+        <div
+          id="categories"
+          class="categories"
+          aria-label="文献分类"
+          data-en-label="Reference categories"
+        ></div>
       </section>
       <button id="save" class="button primary">
-        <i data-icon="BookmarkSimple"></i><span id="save-label">收藏文献</span
+        <i data-icon="BookmarkSimple"></i
+        ><span id="save-label"><span data-en-text="Save reference">收藏文献</span></span
         ><span class="shortcut">↵</span>
       </button>
       <button id="retry" class="text-button retry" hidden>
-        <i data-icon="ArrowClockwise"></i><span id="retry-label">同步待收藏文献</span>
+        <i data-icon="ArrowClockwise"></i
+        ><span id="retry-label"
+          ><span data-en-text="Retry queued references">同步待收藏文献</span></span
+        >
       </button>
     </main>
-    <nav class="quick-nav" aria-label="Folio 快捷入口">
-      <button id="open-library" class="text-button"><i data-icon="Books"></i>文献库</button
-      ><button id="open-settings" class="text-button"><i data-icon="GearSix"></i>设置</button>
+    <nav class="quick-nav" aria-label="Folio 快捷入口" data-en-label="Folio shortcuts">
+      <button id="open-library" class="text-button">
+        <i data-icon="Books"></i><span data-en-text="Library">文献库</span></button
+      ><button id="open-settings" class="text-button">
+        <i data-icon="GearSix"></i><span data-en-text="Settings">设置</span>
+      </button>
     </nav>
     <p id="status" class="status" role="status" hidden></p>
     <script type="module" src="./main.ts"></script>

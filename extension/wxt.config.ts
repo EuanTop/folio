@@ -5,7 +5,8 @@ import { EXTENSION_PUBLIC_KEY } from '../core/extension-identity.ts';
 export default defineConfig({
   manifest: {
     name: 'Folio',
-    description: '收藏、整理、笔记与参考文献，留在浏览器里。',
+    default_locale: 'en',
+    description: '__MSG_extensionDescription__',
     version: '0.3.3',
     key: EXTENSION_PUBLIC_KEY,
     permissions: [

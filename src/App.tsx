@@ -1,3 +1,5 @@
+import { referenceLabel } from './reference-labels.ts';
+import { categoryName, text, workspaceName } from '../core/locale.ts';
 import { ItemIcon } from './ItemIcon.tsx';
 import { itemDefinition, authorName, itemSource } from '../core/item-types.ts';
 import { metricDisplay } from '../core/metric-display.ts';
@@ -250,7 +252,10 @@ export default function App() {
     const ids = [...selected];
     if (
       !window.confirm(
-        `从“${workspace.name}”移除 ${ids.length} 篇文献？其他工作空间和原始记录将保留。`,
+        text(
+          `从“${workspaceName(workspace)}”移除 ${ids.length} 篇文献？其他工作空间和原始记录将保留。`,
+          `Remove ${ids.length} selected references from “${workspaceName(workspace)}”? The original records and other workspaces will be retained.`,
+        ),
       )
     )
       return;
@@ -258,7 +263,12 @@ export default function App() {
     setSelected([]);
     setContext(null);
     setExportOpen(false);
-    notify('已从当前空间移除，元数据仍在备份和文献库中');
+    notify(
+      text(
+        '已从当前空间移除，元数据仍在备份和文献库中',
+        'Removed from this workspace. The original records remain in the library.',
+      ),
+    );
   }
   async function demo(reset = false) {
     setDemoBusy(true);
@@ -266,7 +276,11 @@ export default function App() {
       const r = await api('/demo', { reset });
       apply(r);
       setWorkspaceId(r.result.id);
-      notify(reset ? '示例已重置，个人文献未修改' : '示例空间已载入');
+      notify(
+        reset
+          ? text('示例已重置，个人文献未修改', 'Sample reset. Personal references are unchanged.')
+          : text('示例空间已载入', 'Sample workspace loaded'),
+      );
     } catch (e) {
       notify((e as Error).message);
     } finally {
@@ -283,11 +297,11 @@ export default function App() {
     return (
       <main className="startup">
         <div className="wordmark">folio</div>
-        <h2>暂时无法连接文献库</h2>
+        <h2>{text('暂时无法连接文献库', 'The library is temporarily unavailable')}</h2>
         <p>{fatal}</p>
         <button className="button primary" onClick={() => location.reload()}>
           <ArrowClockwiseIcon />
-          重新连接
+          {text('重新连接', 'Reconnect')}
         </button>
       </main>
     );
@@ -318,8 +332,8 @@ export default function App() {
             </span>
             <button
               className="icon-button"
-              aria-label="隐藏工作空间侧栏"
-              title="隐藏侧栏"
+              aria-label={text('隐藏工作空间侧栏', 'Hide workspace sidebar')}
+              title={text('隐藏侧栏', 'Hide sidebar')}
               onClick={() => {
                 setCollapsed(true);
                 localStorage.setItem('folio-sidebar', 'collapsed');
@@ -328,8 +342,8 @@ export default function App() {
               <SidebarSimpleIcon size={19} />
             </button>
           </div>
-          <div className="sidebar-label">工作空间</div>
-          <nav aria-label="工作空间">
+          <div className="sidebar-label">{text('工作空间', 'Workspaces')}</div>
+          <nav aria-label={text('工作空间', 'Workspaces')}>
             {library.workspaces.map((w, i) => (
               <button
                 key={w.id}
@@ -349,14 +363,19 @@ export default function App() {
                     <FolderSimpleIcon size={21} />
                   )}
                 </span>
-                <span>{w.name}</span>
-                {w.isDemo && <small className="workspace-demo-badge">示例</small>}
+                <span>{workspaceName(w)}</span>
+                {w.isDemo && (
+                  <small className="workspace-demo-badge">{text('示例', 'Sample')}</small>
+                )}
                 {w.id === 'workspace-default' && (
                   <small
                     className="default-workspace-badge"
-                    title="首次创建的默认工作空间，可重命名"
+                    title={text(
+                      '首次创建的默认工作空间，可重命名',
+                      'Your original workspace. You can rename it.',
+                    )}
                   >
-                    默认
+                    {text('默认', 'Default')}
                   </small>
                 )}
               </button>
@@ -365,9 +384,14 @@ export default function App() {
           <div className="sidebar-bottom">
             <button className="text-button blue" onClick={() => setDialog({ type: 'workspace' })}>
               <PlusIcon size={19} />
-              新建工作空间
+              {text('新建工作空间', 'New workspace')}
             </button>
-            <button className="icon-button" title="设置" aria-label="设置" onClick={openSettings}>
+            <button
+              className="icon-button"
+              title={text('设置', 'Settings')}
+              aria-label={text('设置', 'Settings')}
+              onClick={openSettings}
+            >
               <GearSixIcon size={21} />
             </button>
           </div>
@@ -379,8 +403,8 @@ export default function App() {
             {collapsed && (
               <button
                 className="collapsed-brand"
-                aria-label="Folio · 展开工作空间侧栏"
-                title="展开侧栏"
+                aria-label={text('Folio · 展开工作空间侧栏', 'Folio · Expand workspace sidebar')}
+                title={text('展开侧栏', 'Expand sidebar')}
                 onClick={() => {
                   setCollapsed(false);
                   localStorage.setItem('folio-sidebar', 'expanded');
@@ -392,12 +416,19 @@ export default function App() {
                 <SidebarSimpleIcon size={18} />
               </button>
             )}
-            <h1>{workspace.name}</h1>
-            {workspace.isDemo && <span className="workspace-demo-badge">公开示例</span>}
+            <h1>{workspaceName(workspace)}</h1>
+            {workspace.isDemo && (
+              <span className="workspace-demo-badge">{text('公开示例', 'Public sample')}</span>
+            )}
           </div>
           <div className="top-actions">
             {collapsed && (
-              <button className="icon-button" aria-label="设置" title="设置" onClick={openSettings}>
+              <button
+                className="icon-button"
+                aria-label={text('设置', 'Settings')}
+                title={text('设置', 'Settings')}
+                onClick={openSettings}
+              >
                 <GearSixIcon size={21} />
               </button>
             )}
@@ -405,14 +436,17 @@ export default function App() {
               <MagnifyingGlassIcon size={21} />
               <input
                 ref={searchRef}
-                aria-label="搜索当前空间文献"
-                placeholder="搜索文献标题、作者或关键词"
+                aria-label={text('搜索当前空间文献', 'Search references in this workspace')}
+                placeholder={text(
+                  '搜索文献标题、作者或关键词',
+                  'Search by title, author, or keyword',
+                )}
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
               {query ? (
                 <button
-                  aria-label="清空搜索"
+                  aria-label={text('清空搜索', 'Clear search')}
                   className="icon-button small"
                   onClick={() => setQuery('')}
                 >
@@ -424,27 +458,39 @@ export default function App() {
             </label>
             <button className="button black" onClick={() => setDialog({ type: 'add' })}>
               <PlusIcon size={19} />
-              添加文献
+              {text('添加文献', 'Add reference')}
             </button>
           </div>
         </header>
         {workspace.isDemo && (
           <div className="demo-notice">
-            <span>深度学习文献 · 公开来源 · 不参与云同步</span>
+            <span>
+              {text(
+                '深度学习文献 · 公开来源 · 不参与云同步',
+                'Deep learning references · Public sources · Excluded from sync',
+              )}
+            </span>
             <button
               className="text-button"
               disabled={demoBusy}
               onClick={() => {
-                if (window.confirm('重置此示例空间？示例修改将恢复，个人文献不受影响。'))
+                if (
+                  window.confirm(
+                    text(
+                      '重置此示例空间？示例修改将恢复，个人文献不受影响。',
+                      'Reset this sample workspace? Sample changes will be discarded. Personal references are unaffected.',
+                    ),
+                  )
+                )
                   void demo(true);
               }}
             >
-              重置示例
+              {text('重置示例', 'Reset sample')}
             </button>
           </div>
         )}
         <div className="category-toolbar">
-          <div className="category-scroll" aria-label="分类筛选">
+          <div className="category-scroll" aria-label={text('分类筛选', 'Category filter')}>
             {workspaceCategories.map((cat) => (
               <button
                 key={cat.id}
@@ -456,7 +502,7 @@ export default function App() {
                 <span className="chip-check">
                   {categories.includes(cat.id) && <CheckIcon size={11} weight="bold" />}
                 </span>
-                {cat.name}
+                {categoryName(cat)}
               </button>
             ))}
             <button
@@ -467,39 +513,42 @@ export default function App() {
               <span className="chip-check">
                 {categories.includes('uncategorized') && <CheckIcon size={11} weight="bold" />}
               </span>
-              未分类
+              {text('未分类', 'Uncategorized')}
             </button>
             <span className="toolbar-divider" />
             <button
               className="text-button"
               onClick={() => setFilter(allCategoryIds)}
-              title="显示全部分类及未分类文献"
-              aria-label="全选分类"
+              title={text(
+                '显示全部分类及未分类文献',
+                'Show all categories and uncategorized references',
+              )}
+              aria-label={text('全选分类', 'Select all categories')}
             >
-              全选
+              {text('全选', 'Select all')}
             </button>
             <button className="text-button blue" onClick={() => setDialog({ type: 'category' })}>
               <PlusIcon size={17} />
-              新增分类
+              {text('新增分类', 'New category')}
             </button>
           </div>
           <div className="columns-control">
             <button
               className="icon-button"
-              aria-label="显示列设置"
-              title="显示列"
+              aria-label={text('显示列设置', 'Column settings')}
+              title={text('显示列', 'Columns')}
               onClick={() => setColumnMenu(!columnMenu)}
             >
               <DotsThreeIcon size={22} />
             </button>
             {columnMenu && (
               <div className="column-menu">
-                <h4>显示指标</h4>
+                <h4>{text('显示指标', 'Visible metrics')}</h4>
                 {(
                   [
-                    ['year', '年份'],
-                    ['citations', '被引'],
-                    ['partition', '分区'],
+                    ['year', text('年份', 'Year')],
+                    ['citations', text('被引', 'Citations')],
+                    ['partition', text('分区', 'Quartile')],
                     ['if', 'IF'],
                   ] as const
                 ).map(([id, name]) => (
@@ -513,7 +562,7 @@ export default function App() {
                   </label>
                 ))}
                 <label className="field">
-                  分区来源
+                  {text('分区来源', 'Quartile source')}
                   <select
                     value={partition}
                     onChange={(e) => {
@@ -522,7 +571,7 @@ export default function App() {
                     }}
                   >
                     <option value="jcr">JCR</option>
-                    <option value="cas">中科院</option>
+                    <option value="cas">{text('中科院', 'CAS')}</option>
                   </select>
                 </label>
               </div>
@@ -544,7 +593,7 @@ export default function App() {
                 <th className="checkbox-cell">
                   <input
                     type="checkbox"
-                    aria-label="选择当前筛选的全部文献"
+                    aria-label={text('选择当前筛选的全部文献', 'Select all matching references')}
                     checked={!!rows.length && rows.every((p) => selected.includes(p.id))}
                     ref={(el) => {
                       if (el)
@@ -555,13 +604,20 @@ export default function App() {
                   />
                 </th>
                 <th className="title-header">
-                  <span>{query ? `${rows.length} 篇结果` : ''}</span>
+                  <span>
+                    {query ? text(`${rows.length} 篇结果`, `${rows.length} results`) : ''}
+                  </span>
                 </th>
                 {(
                   [
-                    ['year', '年份'],
-                    ['citations', '被引'],
-                    ['partition', partition === 'jcr' ? '分区 · JCR' : '分区 · 中科院'],
+                    ['year', text('年份', 'Year')],
+                    ['citations', text('被引', 'Citations')],
+                    [
+                      'partition',
+                      partition === 'jcr'
+                        ? text('分区 · JCR', 'Quartile · JCR')
+                        : text('分区 · 中科院', 'Quartile · CAS'),
+                    ],
                     ['if', 'IF'],
                   ] as const
                 )
@@ -571,12 +627,21 @@ export default function App() {
                       <button
                         title={
                           key === 'if'
-                            ? '影响因子，来源与年度见详情'
+                            ? text(
+                                '影响因子，来源与年度见详情',
+                                'Impact factor. See details for the source and year.',
+                              )
                             : key === 'partition'
-                              ? '分区来源与年度见详情'
+                              ? text(
+                                  '分区来源与年度见详情',
+                                  'See details for the quartile source and year.',
+                                )
                               : key === 'citations'
-                                ? '被引次数，来源与更新时间见详情'
-                                : '按年份排序'
+                                ? text(
+                                    '被引次数，来源与更新时间见详情',
+                                    'See details for the citation source and update time.',
+                                  )
+                                : text('按年份排序', 'Sort by year')
                         }
                         className={sort.key === key ? 'sort-active' : ''}
                         onClick={() =>
@@ -601,8 +666,8 @@ export default function App() {
                 const tooltip = (key: 'citations' | 'impactFactor' | 'jcr' | 'cas') => {
                   const m = metric(key);
                   return m
-                    ? `${m.source}${m.year ? ` · ${m.year}` : ''} · 更新 ${m.updatedAt.slice(0, 10)}`
-                    : '暂无已核实数据';
+                    ? `${m.source}${m.year ? ` · ${m.year}` : ''} · ${text('更新', 'Updated')} ${m.updatedAt.slice(0, 10)}`
+                    : text('暂无已核实数据', 'No verified data');
                 };
                 return (
                   <tr
@@ -614,7 +679,7 @@ export default function App() {
                     <td className="checkbox-cell">
                       <input
                         type="checkbox"
-                        aria-label={'选择 ' + paper.title}
+                        aria-label={text('选择 ', 'Select ') + paper.title}
                         checked={checked}
                         onClick={(e) => e.stopPropagation()}
                         onChange={() => togglePaper(paper.id)}
@@ -624,7 +689,7 @@ export default function App() {
                       <div className="paper-main-inner">
                         <span
                           className={'paper-thumbnail type-' + itemDefinition(paper).id}
-                          title={itemDefinition(paper).label}
+                          title={referenceLabel(itemDefinition(paper).label)}
                         >
                           <ItemIcon paper={paper} />
                         </span>
@@ -640,7 +705,7 @@ export default function App() {
                           </button>
                           <div className="paper-metadata">
                             <div className="meta-row">
-                              <span className="meta-label">作者</span>
+                              <span className="meta-label">{text('作者', 'Authors')}</span>
                               <span className="meta-authors">
                                 {paper.authors.slice(0, 3).map((a, i) => (
                                   <span key={i}>{authorName(a)}</span>
@@ -648,23 +713,27 @@ export default function App() {
                                 {paper.authors.length > 3 && (
                                   <span className="author-more">+{paper.authors.length - 3}</span>
                                 )}
-                                {!paper.authors.length && '待补充'}
+                                {!paper.authors.length && text('待补充', 'Missing')}
                               </span>
                             </div>
                             <div className="meta-row">
-                              <span className="meta-label">{itemSource(paper).label}</span>
+                              <span className="meta-label">
+                                {referenceLabel(itemSource(paper).label)}
+                              </span>
                               <span className="meta-venue" title={itemSource(paper).value}>
-                                {itemSource(paper).value || '待补充'}
+                                {itemSource(paper).value || text('待补充', 'Missing')}
                               </span>
                             </div>
                             {(paper.volume || paper.issue || paper.pages) && (
                               <div className="meta-row meta-publication">
-                                <span className="meta-label">卷页</span>
+                                <span className="meta-label">
+                                  {text('卷页', 'Volume and pages')}
+                                </span>
                                 <span>
                                   {[
-                                    paper.volume ? `卷 ${paper.volume}` : '',
-                                    paper.issue ? `期 ${paper.issue}` : '',
-                                    paper.pages ? `页 ${paper.pages}` : '',
+                                    paper.volume ? `${text('卷', 'Vol.')} ${paper.volume}` : '',
+                                    paper.issue ? `${text('期', 'No.')} ${paper.issue}` : '',
+                                    paper.pages ? `${text('页', 'pp.')} ${paper.pages}` : '',
                                   ]
                                     .filter(Boolean)
                                     .join(' · ')}
@@ -711,35 +780,45 @@ export default function App() {
         {!rows.length && (
           <div className="empty-state">
             <FolderSimpleIcon size={42} weight="light" />
-            <h2>{workspacePaperCount ? '这里还没有文献' : '收藏你的第一条文献'}</h2>
+            <h2>
+              {workspacePaperCount
+                ? text('这里还没有文献', 'No references here yet')
+                : text('收藏你的第一条文献', 'Save your first reference')}
+            </h2>
             <p>
               {query
-                ? '试试其他关键词'
+                ? text('试试其他关键词', 'Try a different search')
                 : workspacePaperCount
-                  ? '选择其他分类，或添加文献到这里'
-                  : '通过收藏插件、DOI 或文献文件添加'}
+                  ? text(
+                      '选择其他分类，或添加文献到这里',
+                      'Choose another category or add a reference here',
+                    )
+                  : text(
+                      '通过收藏插件、DOI 或文献文件添加',
+                      'Add a reference from the extension, a DOI, or a bibliography file',
+                    )}
             </p>
             <div className="detail-actions">
               <button className="button" onClick={() => setDialog({ type: 'add' })}>
                 <PlusIcon size={17} />
-                添加文献
+                {text('添加文献', 'Add reference')}
               </button>
               {!workspacePaperCount && !query && (
                 <button className="button quiet" disabled={demoBusy} onClick={() => demo()}>
-                  {demoBusy ? '载入中…' : '体验示例'}
+                  {demoBusy ? text('载入中…', 'Loading…') : text('体验示例', 'Try the sample')}
                 </button>
               )}
             </div>
           </div>
         )}
         <div className="library-footer">
-          <span>{rows.length} 篇</span>
+          <span>{text(`${rows.length} 篇`, `${rows.length} references`)}</span>
           {rows.length > 0 && (
             <button
               className="text-button tiny"
               onClick={() => setSort({ key: 'added', direction: -1 })}
             >
-              按添加时间
+              {text('按添加时间', 'Sort by date added')}
             </button>
           )}
         </div>
@@ -747,7 +826,7 @@ export default function App() {
           <div className="selection-toolbar">
             <button
               className="icon-button small"
-              aria-label="取消选择"
+              aria-label={text('取消选择', 'Clear selection')}
               onClick={() => {
                 setSelected([]);
                 setExportOpen(false);
@@ -755,7 +834,9 @@ export default function App() {
             >
               <XIcon size={16} />
             </button>
-            <span>{visibleSelected.length} 篇</span>
+            <span>
+              {text(`${visibleSelected.length} 篇`, `${visibleSelected.length} references`)}
+            </span>
             <span className="toolbar-divider" />
             <button
               className="text-button blue"
@@ -765,20 +846,20 @@ export default function App() {
               }}
             >
               <CopyIcon size={17} />
-              导出参考文献
+              {text('导出参考文献', 'Export references')}
             </button>
             <button
               className="icon-button"
-              title="设置分类"
-              aria-label="设置所选文献分类"
+              title={text('设置分类', 'Set categories')}
+              aria-label={text('设置所选文献分类', 'Set categories for selected references')}
               onClick={() => setDialog({ type: 'assign', ids: visibleSelected })}
             >
               <FolderSimpleIcon size={19} />
             </button>
             <button
               className="icon-button"
-              title="移出当前空间"
-              aria-label="移出当前工作空间"
+              title={text('移出当前空间', 'Remove from this workspace')}
+              aria-label={text('移出当前工作空间', 'Remove from the current workspace')}
               onClick={() => run(removePapers)}
             >
               <TrashIcon size={18} />
@@ -808,7 +889,7 @@ export default function App() {
                   }}
                 >
                   <CopyIcon />
-                  导出参考文献
+                  {text('导出参考文献', 'Export references')}
                 </button>
                 <button
                   role="menuitem"
@@ -818,7 +899,7 @@ export default function App() {
                   }}
                 >
                   <FolderSimpleIcon />
-                  设置分类
+                  {text('设置分类', 'Set categories')}
                 </button>
                 <button
                   role="menuitem"
@@ -831,12 +912,12 @@ export default function App() {
                   }}
                 >
                   <FileTextIcon />
-                  查看详情
+                  {text('查看详情', 'View details')}
                 </button>
                 <div className="menu-divider" />
                 <button role="menuitem" className="danger" onClick={() => run(removePapers)}>
                   <TrashIcon />
-                  移出当前空间
+                  {text('移出当前空间', 'Remove from this workspace')}
                 </button>
               </>
             ) : context.kind === 'category' ? (
@@ -852,22 +933,31 @@ export default function App() {
                     setContext(null);
                   }}
                 >
-                  重命名分类
+                  {text('重命名分类', 'Rename category')}
                 </button>
                 <button
                   role="menuitem"
                   className="danger"
                   onClick={() =>
                     run(async () => {
-                      if (window.confirm('删除这个分类？论文仍会保留在当前空间。')) {
+                      if (
+                        window.confirm(
+                          text(
+                            '删除这个分类？论文仍会保留在当前空间。',
+                            'Delete this category? Its references will stay in this workspace.',
+                          ),
+                        )
+                      ) {
                         apply(await api('/categories/' + context.id, undefined, 'DELETE'));
-                        notify('分类已删除，论文已保留');
+                        notify(
+                          text('分类已删除，论文已保留', 'Category deleted. References retained.'),
+                        );
                       }
                       setContext(null);
                     })
                   }
                 >
-                  删除分类
+                  {text('删除分类', 'Delete category')}
                 </button>
               </>
             ) : (
@@ -882,7 +972,7 @@ export default function App() {
                   setContext(null);
                 }}
               >
-                重命名工作空间
+                {text('重命名工作空间', 'Rename workspace')}
               </button>
             )}
           </div>
@@ -890,7 +980,7 @@ export default function App() {
       )}
       {dialog?.type === 'workspace' && (
         <NameDialog
-          title="新建工作空间"
+          title={text('新建工作空间', 'New workspace')}
           onClose={() => setDialog(null)}
           onSave={async (name) => {
             const result = await api('/workspaces', { name });
@@ -901,7 +991,7 @@ export default function App() {
       )}
       {dialog?.type === 'category' && (
         <NameDialog
-          title="新增分类"
+          title={text('新增分类', 'New category')}
           onClose={() => setDialog(null)}
           onSave={async (name) => {
             const result = await api('/categories', { name, workspaceId: workspace.id });
@@ -912,7 +1002,11 @@ export default function App() {
       )}
       {(dialog?.type === 'renameCategory' || dialog?.type === 'renameWorkspace') && (
         <NameDialog
-          title={dialog.type === 'renameCategory' ? '重命名分类' : '重命名空间'}
+          title={
+            dialog.type === 'renameCategory'
+              ? text('重命名分类', 'Rename category')
+              : text('重命名空间', 'Rename workspace')
+          }
           initial={dialog.name}
           onClose={() => setDialog(null)}
           onSave={async (name) => {
@@ -937,7 +1031,11 @@ export default function App() {
           onClose={() => setDialog(null)}
           onSaved={(result) => {
             apply(result);
-            notify(result.result?.duplicate ? '已收藏，分类已合并' : '已保存');
+            notify(
+              result.result?.duplicate
+                ? text('已收藏，分类已合并', 'Already saved. Categories merged.')
+                : text('已保存', 'Saved'),
+            );
           }}
         />
       )}
@@ -949,7 +1047,7 @@ export default function App() {
           onClose={() => setDialog(null)}
           onSaved={(r) => {
             apply(r);
-            notify('分类已更新');
+            notify(text('分类已更新', 'Categories updated'));
           }}
         />
       )}

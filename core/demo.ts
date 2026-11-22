@@ -1,8 +1,9 @@
 import examples from '../data/demo.json' with { type: 'json' };
 import { PaperSchema, type Library } from './model.ts';
+import { demoCategoryLabels, text, type Locale } from './locale.ts';
 import { normalizeItemType } from './item-types.ts';
 export const DEMO_WORKSPACE_ID = 'workspace-demo';
-export function loadDemoWorkspace(db: Library, reset = false) {
+export function loadDemoWorkspace(db: Library, reset = false, locale: Locale = 'zh') {
   const existing = db.workspaces.find((w) => w.id === DEMO_WORKSPACE_ID);
   if (existing && !existing.isDemo) throw Error('示例空间 ID 已被普通空间占用，未修改数据');
   if (existing && !reset) return existing;
@@ -18,23 +19,26 @@ export function loadDemoWorkspace(db: Library, reset = false) {
   const now = new Date().toISOString();
   const workspace = {
     id: DEMO_WORKSPACE_ID,
-    name: '示例工作空间',
+    name: text('示例工作空间', 'Sample Workspace', locale),
     color: 'green',
     createdAt: now,
     isDemo: true,
   };
   db.workspaces.push(workspace);
-  const groups = ['深度学习基础', 'Transformer', '参数高效微调'];
-  const cats = groups.map((name, i) => ({
+  const cats = demoCategoryLabels.map(([zh, en], i) => ({
     id: 'demo-category-' + i,
     workspaceId: workspace.id,
-    name,
+    name: text(zh, en, locale),
   }));
   db.categories.push(...cats);
   for (const entry of examples) {
     const { demoCategories, ...data } = entry;
     const paper = PaperSchema.parse({
       ...data,
+      notes: locale === 'zh' ? data.notes : englishSampleNote(data.url),
+      ...(locale === 'en' && 'citationLookup' in data && data.citationLookup
+        ? { citationLookup: { ...data.citationLookup, message: 'OpenAlex · Title verified' } }
+        : {}),
       ...normalizeItemType(data),
       citekey: 'example_' + entry.itemType,
       id: 'demo-paper-' + entry.itemType,
@@ -46,13 +50,26 @@ export function loadDemoWorkspace(db: Library, reset = false) {
     if (db.papers.some((p) => p.id === paper.id)) throw Error('示例记录 ID 已被占用，未覆盖');
     db.papers.push(paper);
     const categoryIds = demoCategories.map((name: string) => {
-      const category = cats.find((c) => c.name === name);
+      const category = cats[demoCategoryLabels.findIndex(([zh]) => zh === name)];
       if (!category) throw Error('示例文献分类不存在');
       return category.id;
     });
     db.memberships.push({ workspaceId: workspace.id, paperId: paper.id, categoryIds });
   }
   return workspace;
+}
+function englishSampleNote(url: string): string {
+  return [
+    '# Sample reference',
+    '',
+    'This public reference demonstrates bibliographic item types, record details, and reference formatting.',
+    '',
+    `- [Original source](${url})`,
+    '- [ ] Verify the author list and publication details.',
+    '- [ ] Compare the GB/T 7714-2015, ACM, and IEEE exports.',
+    '',
+    'The sample workspace is separate from personal references and is excluded from cloud sync.',
+  ].join('\n');
 }
 export function realLibrary(db: Library): Library {
   const workspaces = db.workspaces.filter((w) => !w.isDemo),

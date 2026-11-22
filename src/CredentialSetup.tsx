@@ -1,3 +1,4 @@
+import { text } from '../core/locale.ts';
 import { useState } from 'react';
 import { ArrowSquareOutIcon, ArrowRightIcon } from '@phosphor-icons/react';
 import { PROVIDER_SETUP, type SetupProvider } from '../core/provider-setup.ts';
@@ -16,12 +17,16 @@ export function CredentialSetup({
 }) {
   const [started, setStarted] = useState(false);
   const setup = PROVIDER_SETUP[provider];
+  const englishSteps = [
+    'Sign in to easyScholar and open User information → Open API.',
+    'Copy the Secret Key and return here to verify it.',
+  ];
   return (
     <div className="credential-setup">
       <div className="connection-step">
         <span className="step-index">1</span>
         <div>
-          <h4>获取开放接口密钥</h4>
+          <h4>{text('获取开放接口密钥', 'Get an API key')}</h4>
           <a
             className={'button ' + (started ? 'quiet' : 'primary')}
             href={setup.url}
@@ -30,17 +35,17 @@ export function CredentialSetup({
             onClick={() => setStarted(true)}
           >
             <ArrowSquareOutIcon size={16} />
-            {setup.action}
+            {text(setup.action, 'Get a key from easyScholar')}
           </a>
           {started ? (
             <ol className="setup-steps micro muted">
-              {setup.steps.map((step) => (
-                <li key={step}>{step}</li>
+              {setup.steps.map((step, index) => (
+                <li key={step}>{text(step, englishSteps[index] ?? step)}</li>
               ))}
             </ol>
           ) : (
             <button className="text-button setup-existing" onClick={() => setStarted(true)}>
-              我已有密钥
+              {text('我已有密钥', 'I have a key')}
               <ArrowRightIcon size={14} />
             </button>
           )}
@@ -50,21 +55,28 @@ export function CredentialSetup({
         <div className="connection-step">
           <span className="step-index">2</span>
           <div>
-            <h4>返回 Folio，验证连接</h4>
+            <h4>{text('返回 Folio，验证连接', 'Return to Folio and verify the connection')}</h4>
             <label className="field">
-              {setup.label}
+              {text(setup.label, 'easyScholar API key')}
               <input
                 type="password"
                 autoComplete="off"
                 value={value}
                 onChange={(e) => onChange(e.target.value)}
-                placeholder={setup.placeholder}
+                placeholder={text(setup.placeholder, 'Paste Secret Key')}
               />
             </label>
             <button className="button primary" disabled={busy || !value.trim()} onClick={onConnect}>
-              {busy ? '验证中…' : setup.submit}
+              {busy
+                ? text('验证中…', 'Verifying…')
+                : text(setup.submit, 'Verify and update metrics')}
             </button>
-            <p className="micro muted">仅保存在本机。打开配置页面不会自动完成连接。</p>
+            <p className="micro muted">
+              {text(
+                '仅保存在本机。打开配置页面不会自动完成连接。',
+                'Stored locally. Opening the provider page does not connect your account.',
+              )}
+            </p>
           </div>
         </div>
       )}

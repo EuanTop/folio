@@ -1,3 +1,4 @@
+import { text } from '../core/locale.ts';
 import { useEffect, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -28,7 +29,12 @@ export function NoteEditor({
     recoveredConflict ? 'conflict' : markdown === paper.notes ? 'saved' : 'dirty',
   );
   const [error, setError] = useState(
-    recoveredConflict ? '草稿基于较早的笔记版本。请先复制草稿，再决定是否重新载入。' : '',
+    recoveredConflict
+      ? text(
+          '草稿基于较早的笔记版本。请先复制草稿，再决定是否重新载入。',
+          'This draft is based on an older note version. Copy it before deciding whether to reload.',
+        )
+      : '',
   );
   const current = useRef(markdown),
     base = useRef({ text: paper.notes, version: paper.notesUpdatedAt }),
@@ -81,7 +87,12 @@ export function NoteEditor({
       } else {
         blocked.current = true;
         setState('conflict');
-        setError('笔记已被其他窗口或 Agent 修改。当前草稿已保存在本机，请先复制草稿再重新载入。');
+        setError(
+          text(
+            '笔记已被其他窗口或 Agent 修改。当前草稿已保存在本机，请先复制草稿再重新载入。',
+            'This note changed in another window or agent. Your draft was saved locally. Copy it before reloading.',
+          ),
+        );
       }
     }
   }, [paper.notesUpdatedAt]);
@@ -103,7 +114,7 @@ export function NoteEditor({
   return (
     <section className="note-editor">
       <header>
-        <h3>笔记</h3>
+        <h3>{text('笔记', 'Notes')}</h3>
         <div className="note-controls">
           <button
             className="text-button"
@@ -115,25 +126,25 @@ export function NoteEditor({
               )
             }
           >
-            导出 Markdown
+            {text('导出 Markdown', 'Export Markdown')}
           </button>
           <span className={'note-save-state ' + state} aria-live="polite">
             {
               {
-                saved: '已保存',
-                dirty: '待保存',
-                saving: '保存中',
-                error: '保存失败',
-                conflict: '存在冲突',
+                saved: text('已保存', 'Saved'),
+                dirty: text('待保存', 'Unsaved'),
+                saving: text('保存中', 'Saving'),
+                error: text('保存失败', 'Save failed'),
+                conflict: text('存在冲突', 'Conflict'),
               }[state]
             }
           </span>
           <div className="note-mode">
             <button aria-pressed={!preview} onClick={() => setPreview(false)}>
-              编辑
+              {text('编辑', 'Edit')}
             </button>
             <button aria-pressed={preview} onClick={() => setPreview(true)}>
-              预览
+              {text('预览', 'Preview')}
             </button>
           </div>
         </div>
@@ -143,13 +154,16 @@ export function NoteEditor({
           {markdown ? (
             <Markdown remarkPlugins={[remarkGfm]}>{markdown}</Markdown>
           ) : (
-            <p className="muted">还没有笔记</p>
+            <p className="muted">{text('还没有笔记', 'No notes yet')}</p>
           )}
         </div>
       ) : (
         <textarea
-          aria-label="Markdown 笔记"
-          placeholder="写下理解、摘录或后续想法… 支持 Markdown"
+          aria-label={text('Markdown 笔记', 'Markdown notes')}
+          placeholder={text(
+            '写下理解、摘录或后续想法… 支持 Markdown',
+            'Add thoughts, excerpts, or follow-up ideas. Markdown is supported.',
+          )}
           value={markdown}
           onChange={(e) => update(e.target.value)}
           spellCheck={false}
@@ -165,13 +179,21 @@ export function NoteEditor({
         <div className="note-error" role="alert">
           <p>{error}</p>
           <button className="button" onClick={() => navigator.clipboard.writeText(current.current)}>
-            复制草稿
+            {text('复制草稿', 'Copy draft')}
           </button>
           {state === 'conflict' ? (
             <button
               className="button"
               onClick={() => {
-                if (!window.confirm('重新载入会放弃当前编辑区的草稿，请先复制。继续？')) return;
+                if (
+                  !window.confirm(
+                    text(
+                      '重新载入会放弃当前编辑区的草稿，请先复制。继续？',
+                      'Reloading discards this draft. Copy it first. Continue?',
+                    ),
+                  )
+                )
+                  return;
                 base.current = { text: paper.notes, version: paper.notesUpdatedAt };
                 current.current = paper.notes;
                 setMarkdown(paper.notes);
@@ -181,11 +203,11 @@ export function NoteEditor({
                 setState('saved');
               }}
             >
-              重新载入
+              {text('重新载入', 'Reload')}
             </button>
           ) : (
             <button className="button" onClick={() => void save()}>
-              重试保存
+              {text('重试保存', 'Retry save')}
             </button>
           )}
         </div>

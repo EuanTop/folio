@@ -1,5 +1,6 @@
 import { LibrarySchema, type Library } from '../../core/model.ts';
 import { validateRelations } from '../../core/library-operations.ts';
+import { text, uiLocale } from '../../core/locale.ts';
 import { loadDemoWorkspace } from '../../core/demo.ts';
 let connection: Promise<IDBDatabase> | undefined;
 function database() {
@@ -82,11 +83,11 @@ export class BrowserStore {
       if (!db.workspaces.length) {
         db.workspaces.push({
           id: 'workspace-default',
-          name: '我的文献',
+          name: text('我的文献', 'My Library'),
           color: 'blue',
           createdAt: new Date().toISOString(),
         });
-        loadDemoWorkspace(db);
+        loadDemoWorkspace(db, false, uiLocale());
       }
     });
   }

@@ -1,5 +1,9 @@
+import { text } from '../core/locale.ts';
 import { runtimeAPI, initializeRuntime } from '../extension/runtime/api.ts';
-export const sessionInfo = { dataDirectory: '当前浏览器 · IndexedDB', id: 'browser' };
+export const sessionInfo = {
+  dataDirectory: text('当前浏览器 · IndexedDB', 'Current browser · IndexedDB'),
+  id: 'browser',
+};
 export function configureAPI(_origin: string, _token: string) {}
 export async function initializeAPI() {
   await initializeRuntime();
@@ -7,18 +11,19 @@ export async function initializeAPI() {
 export async function api<T = any>(route: string, body?: unknown, method?: string): Promise<T> {
   const response = await runtimeAPI(route, body, method),
     result = await response.json();
-  if (!response.ok) throw Error(result.error || '操作未完成');
+  if (!response.ok)
+    throw Error(result.error || text('操作未完成', 'The operation did not finish.'));
   return result;
 }
 export async function openAttachment(id: string, name = 'attachment') {
   const viewer = window.open('about:blank', '_blank');
   if (viewer) {
     viewer.opener = null;
-    viewer.document.body.textContent = '正在打开附件…';
+    viewer.document.body.textContent = text('正在打开附件…', 'Opening attachment…');
   }
   try {
     const r = await runtimeAPI('/attachments/' + encodeURIComponent(id));
-    if (!r.ok) throw Error('附件暂时无法打开');
+    if (!r.ok) throw Error(text('附件暂时无法打开', 'The attachment is temporarily unavailable.'));
     const blob = await r.blob(),
       url = URL.createObjectURL(blob);
     if (viewer && blob.type === 'application/pdf') viewer.location.href = url;
