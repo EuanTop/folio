@@ -22,5 +22,6 @@ qa/
 .DS_Store
 __pycache__/
 extension/public/formatter.wasm
+extension/public/LICENSE
 extension/public/licenses/THIRD_PARTY_DEPENDENCIES.txt
 extension/public/licenses/dependency-inventory.json

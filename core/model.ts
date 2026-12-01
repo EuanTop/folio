@@ -110,7 +110,13 @@ export const PaperSchema = z.object({
     .default({ citations: null, impactFactor: null, jcr: null, cas: null }),
   attachments: z
     .array(
-      z.object({ id: z.string().uuid(), name: z.string(), size: z.number(), mime: z.string() }),
+      z.object({
+        id: z.string().uuid(),
+        name: z.string(),
+        size: z.number(),
+        mime: z.string(),
+        sha256: z.string().optional(),
+      }),
     )
     .default([]),
   createdAt: z.string(),

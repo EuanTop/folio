@@ -3,7 +3,7 @@ from pathlib import Path
 import re
 
 ROOT_FILES = {
-    'README.md', 'AGENTS.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
+    'README.md', 'README.en.md', 'AGENTS.md', 'LICENSE', 'THIRD_PARTY_NOTICES.md',
     'CONTRIBUTING.md', 'SECURITY.md', 'CHANGELOG.md', 'package.json',
     'package-lock.json', 'tsconfig.json', '.env.example', '.gitignore',
     '.prettierignore', '.prettierrc.json',
@@ -14,6 +14,7 @@ SOURCE_DIRS = [
     'extension/public', 'cloudflare/notion-oauth', '.github', 'licenses',
 ]
 EXTRA_FILES = [
+    'skills/folio/SKILL.md', 'skills/folio/scripts/export-backup.mjs',
     'formatter/Cargo.toml', 'formatter/Cargo.lock', 'extension/package.json',
     'extension/package-lock.json', 'extension/tsconfig.json', 'extension/wxt.config.ts',
     'extension/connection.ts', 'extension/extract.ts', 'extension/icons.ts',

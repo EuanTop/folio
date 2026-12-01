@@ -112,21 +112,29 @@ export default function App() {
     initializeAPI()
       .then(() => api<Library>('/library'))
       .then((db) => {
-        if (active) setLibrary(db);
+        if (active) setLibrary((prev) => (prev && prev.revision >= db.revision ? prev : db));
       })
       .catch((e) => setFatal(e.message));
-    const timer = setInterval(() => {
-      if (document.visibilityState === 'visible')
-        api<Library | null>('/library?after=' + revisionRef.current)
-          .then((db) => {
-            if (active && db)
-              setLibrary((prev) => (prev && prev.revision >= db.revision ? prev : db));
-          })
-          .catch(() => {});
-    }, 2500);
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      void api<Library | null>('/library?after=' + revisionRef.current)
+        .then((db) => {
+          if (active && db)
+            setLibrary((prev) => (prev && prev.revision >= db.revision ? prev : db));
+        })
+        .catch(() => {});
+    };
+    const updates = new BroadcastChannel('folio-library');
+    updates.onmessage = (event) => {
+      if (event.data?.revision > revisionRef.current) refresh();
+    };
+    document.addEventListener('visibilitychange', refresh);
+    const timer = setInterval(refresh, 2500);
     return () => {
       active = false;
       clearInterval(timer);
+      updates.close();
+      document.removeEventListener('visibilitychange', refresh);
     };
   }, []);
   useEffect(() => {
@@ -145,7 +153,10 @@ export default function App() {
       const saved = localStorage.getItem('folio-filter-' + workspace.id);
       let filter: string[];
       try {
-        filter = saved ? JSON.parse(saved) : all;
+        const value: unknown = saved ? JSON.parse(saved) : 'all';
+        filter = Array.isArray(value)
+          ? value.filter((id): id is string => typeof id === 'string')
+          : all;
       } catch {
         filter = all;
       }
@@ -155,8 +166,12 @@ export default function App() {
       setExportOpen(false);
       previousWorkspace.current = workspace.id;
       localStorage.setItem('folio-workspace', workspace.id);
-    } else if (categoryKey.current !== all.join(','))
-      setCategories((prev) => prev.filter((id) => all.includes(id)));
+    } else if (categoryKey.current !== all.join(',')) {
+      const previous = categoryKey.current.split(',');
+      setCategories((prev) =>
+        previous.every((id) => prev.includes(id)) ? all : prev.filter((id) => all.includes(id)),
+      );
+    }
     categoryKey.current = all.join(',');
   }, [workspace?.id, workspaceCategories.map((c) => c.id).join(',')]);
   const rows = useMemo(() => {
@@ -212,7 +227,12 @@ export default function App() {
   }, [rows, dialog]);
   function setFilter(next: string[]) {
     setCategories(next);
-    if (workspace) localStorage.setItem('folio-filter-' + workspace.id, JSON.stringify(next));
+    if (workspace) {
+      const isAll = ['uncategorized', ...workspaceCategories.map((c) => c.id)].every((id) =>
+        next.includes(id),
+      );
+      localStorage.setItem('folio-filter-' + workspace.id, JSON.stringify(isAll ? 'all' : next));
+    }
   }
   function toggleCategory(id: string) {
     setFilter(categories.includes(id) ? categories.filter((x) => x !== id) : [...categories, id]);

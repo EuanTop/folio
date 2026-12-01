@@ -11,47 +11,49 @@ const dateString = (value: any) => {
 };
 export function parseReferences(text: string, format?: string): Partial<Paper>[] {
   const cite = new Cite(text);
-  return cite.data.map((item: any) => {
-    const customType = item.custom?.folioItemType;
-    const type = CSL_TYPES.includes(item.type) ? item.type : 'document';
-    const definition =
-      ITEM_TYPES.find((t) => t.id === customType) ||
-      ITEM_TYPES.find((t) => t.csl === type && 'genre' in t && t.genre === item.genre) ||
-      itemDefinition({ type });
-    const creators = (values: any[]) =>
-      values?.map((a) =>
-        a.literal
-          ? { literal: String(a.literal), family: '', given: '' }
-          : { family: String(a.family || ''), given: String(a.given || '') },
-      ) || [];
-    const fields = Object.fromEntries(BIBLIO_FIELDS.map((f) => [f.key, String(item[f.csl] ?? '')]));
-    return {
-      title: String(item.title || '未命名文献'),
-      type,
-      itemType: definition.id,
-      authors: creators(item.author),
-      editors: creators(item.editor),
-      translators: creators(item.translator),
-      year: item.issued?.['date-parts']?.[0]?.[0] ?? null,
-      issuedDate: dateString(item.issued),
-      accessedDate: dateString(item.accessed),
-      containerTitle: item['container-title'] || '',
-      doi: item.DOI || '',
-      url: item.URL || '',
-      pages: String(item.page || ''),
-      volume: String(item.volume || ''),
-      issue: String(item.issue || ''),
-      publisher: item.publisher || '',
-      citekey: item['citation-key'] || '',
-      language: item.language || 'en-US',
-      recipient:
-        item.recipient
-          ?.map((a: any) => a.literal || [a.given, a.family].filter(Boolean).join(' '))
-          .join('; ') || '',
-      ...fields,
-      extraCSL: item,
-    };
-  });
+  return cite.data.map(paperFromCSL);
+}
+export function paperFromCSL(item: any): Partial<Paper> & { title: string } {
+  const customType = item.custom?.folioItemType;
+  const type = CSL_TYPES.includes(item.type) ? item.type : 'document';
+  const definition =
+    ITEM_TYPES.find((t) => t.id === customType) ||
+    ITEM_TYPES.find((t) => t.csl === type && 'genre' in t && t.genre === item.genre) ||
+    itemDefinition({ type });
+  const creators = (values: any[]) =>
+    values?.map((a) =>
+      a.literal
+        ? { literal: String(a.literal), family: '', given: '' }
+        : { family: String(a.family || ''), given: String(a.given || '') },
+    ) || [];
+  const fields = Object.fromEntries(BIBLIO_FIELDS.map((f) => [f.key, String(item[f.csl] ?? '')]));
+  return {
+    title: String(item.title || '未命名文献'),
+    type,
+    itemType: definition.id,
+    authors: creators(item.author),
+    editors: creators(item.editor),
+    translators: creators(item.translator),
+    year: item.issued?.['date-parts']?.[0]?.[0] ?? null,
+    issuedDate: dateString(item.issued),
+    accessedDate: dateString(item.accessed),
+    containerTitle: item['container-title'] || '',
+    doi: item.DOI || '',
+    url: item.URL || '',
+    pages: String(item.page || ''),
+    volume: String(item.volume || ''),
+    issue: String(item.issue || ''),
+    publisher: item.publisher || '',
+    citekey: item['citation-key'] || '',
+    language: item.language || 'en-US',
+    recipient:
+      item.recipient
+        ?.map((a: any) => a.literal || [a.given, a.family].filter(Boolean).join(' '))
+        .join('; ') || '',
+    ...fields,
+    abstract: String(item.abstract || ''),
+    extraCSL: item,
+  };
 }
 export function structuredExport(papers: Paper[], format: 'bibtex' | 'ris' | 'json') {
   if (format === 'json') return JSON.stringify(papers.map(toCSL), null, 2);

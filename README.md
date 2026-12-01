@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/EuanTop/folio/actions/workflows/ci.yml"><img src="https://github.com/EuanTop/folio/actions/workflows/ci.yml/badge.svg" alt="Build and tests"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.3.3-1761ff" alt="Version 0.3.3"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.3.4-1761ff" alt="Version 0.3.4"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1761ff" alt="License: MIT"></a>
 </p>
 
@@ -49,7 +49,7 @@
 
 ## 快速开始
 
-当前版本 **0.3.3**，通过源码构建安装，适用于 Chrome、Arc 和 Dia 等 Chromium 浏览器。界面和内置示例根据浏览器语言显示简体中文或英文。
+当前版本 **0.3.4**，通过源码构建安装，适用于 Chrome、Arc 和 Dia 等 Chromium 浏览器。界面和内置示例根据浏览器语言显示简体中文或英文。
 
 ### 1. 构建扩展
 
@@ -77,7 +77,7 @@ npm run build
 
 ## Folio Skill
 
-开源仓库提供 [英文 Folio Skill](skills/folio/SKILL.md)。将整个 `skills/folio` 目录安装到 Agent 的技能目录。Skill 指导 Agent 通过浏览器收藏或导入文献、用程序导出引用，再核对出版方元数据。脚本在本仓库内运行，可从已导出的 Folio 元数据备份选取文献。
+开源仓库提供 [英文 Folio Skill](skills/folio/SKILL.md)。将整个 `skills/folio` 目录安装到 Agent 的技能目录。macOS 的 [Dia 工作空间 MCP](docs/usage.md#通过-mcp-导入到-dia) 支持批量导入文献、分类、原文笔记与附件。Skill 还包括从 Folio 导出引用和核对出版方元数据的步骤。脚本在本仓库内运行，可从已导出的 Folio 元数据备份选取文献。
 
 ## 数据由你保管
 

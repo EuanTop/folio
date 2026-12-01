@@ -1,6 +1,6 @@
 # Folio development
 
-- Architecture is documented in `docs/architecture.md`: browser-extension core with IndexedDB; ordinary use must not require a local Node HTTP service. Native Messaging / MCP access to the extension database is not currently available. Do not describe planned integrations as implemented.
+- Architecture is documented in `docs/architecture.md`: browser-extension core with IndexedDB; ordinary use must not require a local Node HTTP service. Optional browser MCP access uses Native Messaging, scoped to the workspace enabled in Settings → Agent. Keep the legacy file-library MCP entry point distinct.
 - Preserve generic Markdown/reference exports. Do not make filesystem access a prerequisite for core features.
 
 - Application source is MIT. Keep third-party CSL/locale/font notices separate; do not copy AGPL project code.

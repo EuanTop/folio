@@ -47,18 +47,25 @@ export class BrowserStore {
   async read(): Promise<Library> {
     return LibrarySchema.parse(await getValue('library', empty()));
   }
-  async transaction<T>(fn: (db: Library) => T): Promise<{ result: T; library: Library }> {
+  async transaction<T>(
+    fn: (db: Library, saveBlob: (id: string, blob: Blob) => void) => T,
+    withAttachments = false,
+    hasChanges?: (result: T) => boolean,
+  ): Promise<{ result: T; library: Library }> {
     const db = await database();
     return new Promise((resolve, reject) => {
-      const tx = db.transaction('data', 'readwrite'),
+      const tx = db.transaction(withAttachments ? ['data', 'attachments'] : 'data', 'readwrite'),
         data = tx.objectStore('data'),
         r = data.get('library');
       let result: T, library: Library;
+      let changed = true;
       r.onsuccess = () => {
         try {
           library = LibrarySchema.parse(r.result ?? empty());
-          result = fn(library);
+          result = fn(library, (id, blob) => tx.objectStore('attachments').put(blob, id));
           if (result instanceof Promise) throw Error('文献写事务不能等待网络');
+          changed = hasChanges?.(result) ?? true;
+          if (!changed) return;
           library.revision++;
           library = LibrarySchema.parse(library);
           validateRelations(library);
@@ -69,9 +76,11 @@ export class BrowserStore {
         }
       };
       tx.oncomplete = () => {
-        const channel = new BroadcastChannel('folio-library');
-        channel.postMessage({ revision: library.revision });
-        channel.close();
+        if (changed) {
+          const channel = new BroadcastChannel('folio-library');
+          channel.postMessage({ revision: library.revision });
+          channel.close();
+        }
         resolve({ result, library });
       };
       tx.onabort = () => reject(tx.error || Error('文献保存未完成'));

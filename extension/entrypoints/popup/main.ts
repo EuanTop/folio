@@ -2,15 +2,21 @@ import { categoryName, text, uiLocale, workspaceName } from '../../../core/local
 import '@fontsource-variable/inter';
 import './style.css';
 import { icons } from '../../icons.ts';
+import { appURL, type AppRoute } from '../../connection.ts';
 import { runtimeAPI, initializeRuntime } from '../../runtime/api.ts';
 import { migratePending } from '../../runtime/migration.ts';
 class ConnectionError extends Error {
-  status = 400;
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
 }
 async function request(_endpoint: string, route: string, _token: string, body?: unknown) {
   const r = await runtimeAPI(route, body),
     data = await r.json();
-  if (!r.ok) throw Error(data.error);
+  if (!r.ok) throw new ConnectionError(data.error, r.status);
   return data;
 }
 const $ = (id: string) => document.getElementById(id)!;
@@ -141,8 +147,29 @@ async function load() {
     button('connect').disabled = false;
   }
 }
-const open = (route: 'library' | 'settings' | 'connect', returnToSource = false) =>
-  browser.runtime.sendMessage({ type: 'open-folio', route, returnToSource });
+async function open(route: AppRoute, returnToSource = false) {
+  try {
+    const response = await browser.runtime.sendMessage({
+      type: 'open-folio',
+      route,
+      returnToSource,
+    });
+    if (response?.opened) return;
+  } catch {
+    // The background worker may no longer be able to focus its previous library tab.
+  }
+  try {
+    await browser.tabs.create({ url: appURL(() => browser.runtime.getURL('/app.html'), route) });
+  } catch {
+    status(
+      text(
+        '无法打开 Folio 标签页，请重新打开收藏弹窗。',
+        'Could not open the Folio tab. Please reopen the popup.',
+      ),
+      'error',
+    );
+  }
+}
 $('settings').onclick = () => void open('settings');
 $('open-settings').onclick = () => void open('settings');
 $('open-library').onclick = () => void open('library');
@@ -176,10 +203,10 @@ $('save').onclick = async () => {
     ].map((i) => i.value),
   };
   categorySelection[value.workspaceId] = value.categoryIds;
-  await browser.storage.local.set({ workspaceId: value.workspaceId, categorySelection });
   saveButton(text('正在收藏…', 'Saving…'), true);
   status();
   try {
+    await browser.storage.local.set({ workspaceId: value.workspaceId, categorySelection });
     if (!online || !current) {
       await queue(value);
       return;

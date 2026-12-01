@@ -7,7 +7,7 @@ export default defineConfig({
     name: 'Folio',
     default_locale: 'en',
     description: '__MSG_extensionDescription__',
-    version: '0.3.3',
+    version: '0.3.4',
     key: EXTENSION_PUBLIC_KEY,
     permissions: [
       'activeTab',
@@ -17,6 +17,7 @@ export default defineConfig({
       'alarms',
       'unlimitedStorage',
     ],
+    optional_permissions: ['nativeMessaging'],
     host_permissions: [
       'https://api.notion.com/*',
       'https://folio-notion-oauth.euan-9b2.workers.dev/*',

@@ -50,3 +50,33 @@
 ## 更新扩展
 
 获取新版本源码并重新构建后，在浏览器扩展管理页点击 Folio 的「重新加载」，再关闭并重新打开 Folio 页面。保持原安装路径与扩展身份，更新前先备份。
+
+## 通过 MCP 导入到 Dia
+
+在 macOS 的 Folio 源码目录中运行以下命令。先按上节更新 Dia 的已解压扩展，保持原来的安装路径和浏览器配置。
+
+```sh
+node scripts/install-dia-native-host.mjs
+codex mcp add folio-browser -- "$(command -v node)" "$PWD/server/browser-mcp.mjs"
+```
+
+本机主机清单默认注册到 macOS 用户目录下的 `Library/Application Support/Google/Chrome/NativeMessagingHosts`。Dia 在本机从这个兼容目录发现主机。
+
+在目标 Dia 配置的 Folio「设置 → Agent」中选择工作空间并启用。首次授予本机通信权限后，若扩展提示重载，在设置中重载一次。其他支持标准输入输出的 MCP 客户端可使用安装器打印的 Node 绝对路径和脚本参数。关闭工作空间的 Agent 连接即可停止访问。
+
+同一 macOS 用户下，Codex、Antigravity 和 Gemini CLI 可以同时访问已启用的工作空间。保持对应的 Dia 配置运行。每个客户端分别注册一次 MCP，工作空间授权由这些客户端共享。在 Folio 源码目录中，按所使用的客户端运行：
+
+```sh
+# Antigravity
+agy mcp add folio-browser "$(command -v node)" "$PWD/server/browser-mcp.mjs"
+# Gemini CLI
+gemini mcp add --scope user folio-browser "$(command -v node)" "$PWD/server/browser-mcp.mjs"
+```
+
+将仓库的 `skills/folio` 目录链接到各客户端的全局 skill 目录，所有客户端就能使用同一版说明。MCP 注册和 skill 安装分别提供工具和操作说明。
+
+- `list_connections` 返回已授权的浏览器安装及工作空间标识。
+- `import_references` 接收两个标识和一批文献。每条含 `csl`、`categories`，可附 `note` 和 `attachments`。附件含文件名、MIME 类型及 Base64 内容。单批最多 25 条，整条请求须小于 750,000 个 UTF-8 字节。按回执处理被跳过的条目。
+- `inspect_workspace` 分页回读该空间的数据，可选带回笔记和附件著录。首次返回的 revision 可用于后续分页。
+
+`npm run mcp` 仍连接本机独立文件库。Dia 日常收藏、笔记与排版无需启动 MCP。

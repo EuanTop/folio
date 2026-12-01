@@ -31,6 +31,23 @@ export function validateRelations(db: Library) {
     m.categoryIds = [...new Set(m.categoryIds)];
   }
 }
+export function findMatchingPaper(
+  db: Library,
+  input: Partial<Paper> & { title: string },
+  isDemo: boolean,
+) {
+  const doi = normalizeDOI(input.doi ?? '');
+  const arxivId = (input.arxivId ?? '').replace(/v\d+$/, '');
+  return db.papers.find(
+    (p) =>
+      p.isDemo === isDemo &&
+      ((doi && normalizeDOI(p.doi) === doi) ||
+        (arxivId && p.arxivId === arxivId) ||
+        (!doi &&
+          !arxivId &&
+          p.title.toLocaleLowerCase().trim() === input.title.toLocaleLowerCase().trim())),
+  );
+}
 export function addPaper(
   db: Library,
   input: Partial<Paper> & { title: string },
@@ -42,15 +59,7 @@ export function addPaper(
   const isDemo = Boolean(workspace.isDemo);
   const doi = normalizeDOI(input.doi ?? '');
   const arxivId = (input.arxivId ?? '').replace(/v\d+$/, '');
-  const existing = db.papers.find(
-    (p) =>
-      p.isDemo === isDemo &&
-      ((doi && normalizeDOI(p.doi) === doi) ||
-        (arxivId && p.arxivId === arxivId) ||
-        (!doi &&
-          !arxivId &&
-          p.title.toLocaleLowerCase().trim() === input.title.toLocaleLowerCase().trim())),
-  );
+  const existing = findMatchingPaper(db, input, isDemo);
   const now = new Date().toISOString();
   const paper =
     existing ??

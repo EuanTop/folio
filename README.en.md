@@ -31,6 +31,6 @@ npm run build
 
 ## Use with an agent
 
-Install the [English Folio Skill](skills/folio/SKILL.md) by linking or copying the `skills/folio` directory into your agent's skill directory. It covers browser-based capture and import, export using Folio's formatting engine, and verification against the original publication. Run its optional backup exporter from the repository checkout.
+Install the [English Folio Skill](skills/folio/SKILL.md) by linking or copying the `skills/folio` directory into your agent's skill directory. On macOS, the optional [browser MCP bridge](docs/usage.md#通过-mcp-导入到-dia) imports references, evidence notes and attachments into the workspace enabled in Dia. The skill covers browser-based capture and import, export using Folio's formatting engine, and verification against the original publication. Run its optional backup exporter from the repository checkout.
 
 Folio is licensed under [MIT](LICENSE). Third-party resources have their own [license notices](THIRD_PARTY_NOTICES.md).

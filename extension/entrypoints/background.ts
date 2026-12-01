@@ -1,9 +1,17 @@
 import { text } from '../../core/locale.ts';
 import { extractReference } from '../extract.ts';
 import { appURL, type AppRoute } from '../connection.ts';
-import { runtimeAPI, resumeTasks } from '../runtime/api.ts';
+import { createAgentBridge } from '../runtime/agent-bridge.ts';
+import { runtimeAPI, resumeTasks, store } from '../runtime/api.ts';
 import { migratePending } from '../runtime/migration.ts';
 export default defineBackground(() => {
+  const agent = createAgentBridge(store);
+  const resumeAgent = () => {
+    void agent.resume().catch(() => {});
+  };
+  browser.permissions.onRemoved.addListener(({ permissions }) => {
+    if (permissions?.includes('nativeMessaging')) void agent.permissionRemoved().catch(() => {});
+  });
   async function openApp(route: AppRoute = 'library') {
     const url = appURL(() => browser.runtime.getURL('/app.html'), route);
     let tabs: any[] = [];
@@ -45,6 +53,7 @@ export default defineBackground(() => {
     void migratePending();
   });
   const resume = () => {
+    resumeAgent();
     void migratePending()
       .then(resumeTasks)
       .catch(() => {});
@@ -64,6 +73,13 @@ export default defineBackground(() => {
   });
   browser.runtime.onMessage.addListener(async (message, sender) => {
     if (sender.id && sender.id !== browser.runtime.id) throw Error('此请求不属于 Folio');
+    if (message.type === 'folio-agent-status' || message.type === 'folio-agent-configure') {
+      if (sender.url?.split('#')[0] !== browser.runtime.getURL('/app.html'))
+        throw Error('Open Folio settings to manage agent access.');
+      return message.type === 'folio-agent-status'
+        ? agent.status()
+        : agent.configure(message.choice);
+    }
     if (message.type === 'open-folio') {
       const [source] = await browser.tabs.query({ active: true, currentWindow: true });
       const opened = await openApp(

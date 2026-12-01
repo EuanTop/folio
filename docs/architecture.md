@@ -45,7 +45,9 @@ Notion 是可选同步目标。Cloudflare 授权服务保管应用密钥，处�
 
 ## 本机工具
 
-`server/` 包含可选的 Node 工具，操作独立的文件文献库。它们不属于扩展运行时，也不直接访问浏览器的 IndexedDB。当前扩展未提供 Native Messaging / MCP 连接。
+浏览器 MCP 入口为 `server/browser-mcp.mjs`。Dia 扩展通过 Native Messaging 连接本机进程，每条连接绑定当前配置和一个已授权的工作空间。本机 MCP 通过当前系统用户的私有 Unix 套接字发送请求，扩展负责完成分类、文献、笔记和附件的写入。安装与工具用法见[使用指南](usage.md#通过-mcp-导入到-dia)。
+
+原有 `server/mcp.ts` 和 CLI 继续使用 `FOLIO_DATA_DIR` 指定的文件文献库。
 
 ## 开发检查
 

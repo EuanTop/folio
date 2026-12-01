@@ -1,9 +1,30 @@
 import { text } from '../core/locale.ts';
 import { useEffect, useRef, useState } from 'react';
-import Markdown from 'react-markdown';
+import Markdown, { defaultUrlTransform } from 'react-markdown';
+import { attachment } from '../extension/runtime/store.ts';
 import remarkGfm from 'remark-gfm';
 import type { Paper } from '../core/model.ts';
 import { api, download } from './api.ts';
+function NoteImage({ id, alt }: { id: string; alt: string }) {
+  const [url, setURL] = useState('');
+  useEffect(() => {
+    let active = true,
+      objectURL = '';
+    void attachment(id)
+      .then((blob) => {
+        if (!active || !['image/png', 'image/jpeg', 'image/webp', 'image/gif'].includes(blob.type))
+          return;
+        objectURL = URL.createObjectURL(blob);
+        setURL(objectURL);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+      if (objectURL) URL.revokeObjectURL(objectURL);
+    };
+  }, [id]);
+  return url ? <img src={url} alt={alt} style={{ maxWidth: '100%' }} /> : <span>{alt}</span>;
+}
 export function NoteEditor({
   paper,
   onRefresh,
@@ -152,7 +173,29 @@ export function NoteEditor({
       {preview ? (
         <div className="markdown-body">
           {markdown ? (
-            <Markdown remarkPlugins={[remarkGfm]}>{markdown}</Markdown>
+            <Markdown
+              remarkPlugins={[remarkGfm]}
+              urlTransform={(url, key) =>
+                key === 'src' && /^folio-attachment:[a-f0-9-]{36}$/i.test(url)
+                  ? url
+                  : defaultUrlTransform(url)
+              }
+              components={{
+                img: ({ src, alt }) => {
+                  if (typeof src === 'string' && src.startsWith('folio-attachment:')) {
+                    const id = src.slice('folio-attachment:'.length);
+                    return paper.attachments.some((a) => a.id === id) ? (
+                      <NoteImage id={id} alt={alt || ''} />
+                    ) : (
+                      <span>{alt}</span>
+                    );
+                  }
+                  return <img src={src} alt={alt} />;
+                },
+              }}
+            >
+              {markdown}
+            </Markdown>
           ) : (
             <p className="muted">{text('还没有笔记', 'No notes yet')}</p>
           )}
