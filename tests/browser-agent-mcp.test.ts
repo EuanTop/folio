@@ -208,7 +208,7 @@ test('MCP 真子进程、原生分帧、伪扩展与隔离数据库端到端往�
     await call('import_references', { ...a, records: [{
       csl: {
         type: 'webpage', title: '中文网页', DOI: '10.1234/other',
-        URL: 'https://shanghaitype.org/中文', 'citation-key': 'ref中文网页',
+        URL: 'https://shanghaitype.org/中文', 'citation-key': 'ref中文网页-',
       },
       categories: ['Source'],
     }] });
@@ -246,6 +246,7 @@ test('MCP 真子进程、原生分帧、伪扩展与隔离数据库端到端往�
     const selection = { ...a, citekeys: [second.citekey, citekey] };
     const exports = await Promise.all(formats.map((format) =>
       call('export_citations', { ...selection, format })));
+    expect(exports[0].content).toContain('@misc{ref中文网页-,');
     expect(exports[0].content).toContain('title = {中文网页}');
     expect(exports[0].content).toContain('language = {chinese}');
     expect(exports[0].content).toContain('author = {{上海活字}}');

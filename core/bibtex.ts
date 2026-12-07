@@ -119,7 +119,9 @@ export function exportBibTeX(papers: Paper[]) {
         const fields = Object.entries(properties).map(
           ([field, value]) => `\t${field} = {${value}},\n`,
         );
-        return `@${type}{${label},\n${fields.join('')}}\n`;
+        // Folio generates valid keys with hyphens that Citation.js may replace.
+        const key = /^[\p{L}\p{M}\p{N}_.:+/-]+$/u.test(paper.citekey) ? paper.citekey : label;
+        return `@${type}{${key},\n${fields.join('')}}\n`;
       })
       .join('');
   } finally {

@@ -67,7 +67,7 @@ test('BibTeX 引用键、标题和 DOI 往返', () => {
 test('BibTeX 保留中文标题、学校、出版说明和作者，并标明中文', () => {
   const thesis = PaperSchema.parse({
     ...paper,
-    citekey: '王2026字体',
+    citekey: '王2026字体-1',
     type: 'thesis',
     itemType: 'thesis',
     genre: "Master's thesis",
@@ -77,7 +77,7 @@ test('BibTeX 保留中文标题、学校、出版说明和作者，并标明中�
     extraCSL: { howpublished: '校内出版 & 论文存档' },
   });
   const text = structuredExport([thesis], 'bibtex');
-  expect(text).toContain('@mastersthesis{王2026字体,');
+  expect(text).toContain('@mastersthesis{王2026字体-1,');
   expect(text).toContain('author = {王, 小明}');
   expect(text).toContain('title = {中文字体：设计与实践}');
   expect(text).toContain('school = {北京师范大学}');
