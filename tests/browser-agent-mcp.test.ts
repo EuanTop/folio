@@ -4,8 +4,9 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
-import { chmod, mkdtemp, rm } from 'node:fs/promises';
+import { chmod, mkdtemp, readFile, rm } from 'node:fs/promises';
 import { once } from 'node:events';
+import { Window } from 'happy-dom';
 import net from 'node:net';
 import path from 'node:path';
 
@@ -125,7 +126,10 @@ async function stop(child: ChildProcessWithoutNullStreams) {
 beforeEach(() => {
   vi.resetModules();
   vi.stubGlobal('indexedDB', new IDBFactory());
-  vi.stubGlobal('navigator', { language: 'zh-CN' });
+  vi.stubGlobal('navigator', {
+    language: 'zh-CN',
+    locks: { request: (_name: string, run: () => Promise<void>) => run() },
+  });
 });
 afterEach(() => vi.unstubAllGlobals());
 
@@ -163,7 +167,9 @@ test('MCP 真子进程、原生分帧、伪扩展与隔离数据库端到端往�
   try {
     await bounded('MCP connect', client.connect(transport));
     const tools = (await bounded('MCP tools', client.listTools())).tools.map((t) => t.name);
-    expect(tools).toEqual(expect.arrayContaining(['list_connections', 'import_references', 'inspect_workspace']));
+    expect(tools).toEqual(expect.arrayContaining([
+      'list_connections', 'import_references', 'inspect_workspace', 'export_citations', 'update_references',
+    ]));
     let connections: any[] = [];
     for (let attempt = 0; attempt < 100; attempt++) {
       connections = (await call('list_connections', {})).connections;
@@ -176,9 +182,13 @@ test('MCP 真子进程、原生分帧、伪扩展与隔离数据库端到端往�
     ]));
 
     const records = [{
-      csl: { title: 'Round-trip evidence', type: 'article', DOI: '10.1234/mcp' },
+      csl: {
+        title: 'Round-trip evidence', type: 'article-journal', DOI: '10.1234/mcp',
+        author: [{ given: 'Marie', family: 'Curie' }],
+        abstract: 'Omitted from lightweight responses.',
+      },
       categories: ['Source', 'Evidence'],
-      note: 'Claim and exact original text, PDF p. 5.',
+      note: '[待补] Claim and exact original text, PDF p. 5.',
       attachments: [{ name: 'evidence.png', mime: 'image/png', dataBase64: pngBase64 }],
     }];
     expect(await call('import_references', { ...a, records })).toMatchObject({
@@ -194,6 +204,106 @@ test('MCP 真子进程、原生分帧、伪扩展与隔离数据库端到端往�
     const bytes = await (await attachment(result.records[0].attachments[0].id)).arrayBuffer();
     expect(Buffer.from(bytes).equals(Buffer.from(pngBase64, 'base64'))).toBe(true);
     expect((await call('inspect_workspace', b)).total).toBe(0);
+
+    await call('import_references', { ...a, records: [{
+      csl: { title: 'Round-trip without notes', DOI: '10.1234/other' },
+      categories: ['Source'],
+    }] });
+    const { id, citekey } = result.records[0];
+    const filters = {
+      category: 'source', hasNotes: true, noteContains: '待补', lightweight: true,
+    };
+    for (const query of ['round-trip', 'Curie Marie', 'https://doi.org/10.1234/MCP', citekey]) {
+      const filtered = await call('inspect_workspace', { ...a, ...filters, query });
+      expect(filtered.total).toBe(1);
+      expect(filtered.records[0]).toMatchObject({
+        id, citekey, title: 'Round-trip evidence', hasNotes: true, attachmentCount: 1,
+      });
+      expect(filtered.records[0]).not.toHaveProperty('csl');
+      expect(filtered.records[0]).not.toHaveProperty('notes');
+      expect(filtered.records[0]).not.toHaveProperty('attachments');
+    }
+    const page = await call('inspect_workspace', { ...a, category: 'Source', limit: 1 });
+    expect(page).toMatchObject({ total: 2, nextOffset: 1 });
+    const { records: [second] } = await call('inspect_workspace', {
+      ...a, category: 'Source', offset: page.nextOffset, revision: page.revision,
+    });
+    const withoutNotes = await call('inspect_workspace', { ...a, hasNotes: false });
+    expect(withoutNotes.records.map((entry: any) => entry.id)).toEqual([second.id]);
+
+    vi.stubGlobal('location', new URL('https://folio.test'));
+    vi.stubGlobal('DOMParser', undefined);
+    vi.stubGlobal('fetch', vi.fn(async (input: URL) => {
+      if (input.origin !== 'https://folio.test') throw Error('Unexpected external formatter request');
+      return new Response(await readFile(input.pathname === '/formatter.wasm'
+        ? 'formatter/target/wasm32-unknown-unknown/release/folio_formatter.wasm'
+        : 'public' + input.pathname));
+    }));
+    const formats = ['bibtex', 'gbt7714', 'apa', 'acm'] as const;
+    const selection = { ...a, citekeys: [second.citekey, citekey] };
+    const exports = await Promise.all(formats.map((format) =>
+      call('export_citations', { ...selection, format })));
+    const win = new Window();
+    vi.stubGlobal('DOMParser', win.DOMParser);
+    try {
+      const { runtimeAPI } = await import('../extension/runtime/api.ts');
+      for (const [index, format] of formats.entries()) {
+        const expected = await runtimeAPI('/export', {
+          paperIds: [second.id, id],
+          format: format === 'bibtex' ? 'bibtex' : 'txt',
+          style: format === 'gbt7714' ? 'gbt2015' : format,
+        });
+        expect(expected.ok).toBe(true);
+        expect(exports[index]).toEqual({ format, ...await expected.json() });
+        expect(exports[index].content).toContain('Round-trip evidence');
+      }
+    } finally {
+      win.close();
+    }
+    await expect(call('export_citations', { ...b, citekeys: [citekey], format: 'bibtex' }))
+      .rejects.toThrow(/not in this workspace/i);
+    await expect(call('export_citations', { ...a, citekeys: [citekey, citekey], format: 'bibtex' }))
+      .rejects.toThrow(/once/i);
+
+    const updates = [
+      {
+        reference: { citekey },
+        note: { mode: 'append', markdown: '    Verbatim indented excerpt, p. 8.' },
+        links: [{ name: 'Source [PDF]', url: 'https://example.test/paper?q=(result)&page=8' }],
+        attachments: [{ ...records[0].attachments[0], name: 'another-page.png' }],
+        categories: ['Academic draft'],
+      },
+      { reference: { id: second.id }, categories: ['academic draft'] },
+    ];
+    const receipt = await call('update_references', { ...a, updates });
+    expect(receipt).toMatchObject({ updated: 2, records: [
+      { id, notesChanged: true, attachmentCount: 2, attachmentsAdded: 1, categoryAssignmentsAdded: 1 },
+      { id: second.id, notesChanged: false, categoryAssignmentsAdded: 1 },
+    ] });
+    expect(await call('update_references', { ...a, updates }))
+      .toMatchObject({ updated: 0, revision: receipt.revision });
+    await expect(call('inspect_workspace', { ...a, revision: page.revision }))
+      .rejects.toThrow(/changed between pages/i);
+    const updated = await call('inspect_workspace', {
+      ...a, query: citekey, includeNotes: true, includeAttachments: true,
+    });
+    expect(updated.records[0].notes).toContain('\n\n    Verbatim indented excerpt, p. 8.');
+    expect(updated.records[0].notes).toContain('https://example.test/paper?q=(result)&amp;page=8');
+    expect(updated.records[0].attachments).toHaveLength(2);
+    const unchanged = await store.read();
+    await expect(call('update_references', { ...a, updates: [
+      { reference: { id: second.id }, categories: ['Rolled back'] },
+      { reference: { id }, note: { mode: 'replace', markdown: 'New notes', expectedNotesUpdatedAt: result.records[0].notesUpdatedAt } },
+    ] })).rejects.toThrow(/notes have changed/i);
+    expect(await store.read()).toEqual(unchanged);
+    await expect(call('update_references', { ...b, updates }))
+      .rejects.toThrow(/not in this workspace/i);
+    await call('update_references', { ...a, updates: [{
+      reference: { id },
+      note: { mode: 'replace', markdown: 'Verified original excerpt.', expectedNotesUpdatedAt: updated.records[0].notesUpdatedAt },
+    }] });
+    expect((await call('inspect_workspace', { ...a, noteContains: '待补' })).total).toBe(0);
+    expect((await call('inspect_workspace', { ...a, category: 'Academic draft' })).total).toBe(2);
 
     const before = await store.read();
     const received = hostA.requests.length;

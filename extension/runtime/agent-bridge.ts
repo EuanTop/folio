@@ -1,13 +1,16 @@
 import { z } from 'zod';
 import { extensionAPI } from './platform.ts';
 import type { BrowserStore } from './store.ts';
+import { formatBibliographyText } from './format.ts';
 import {
   agentWorkspace,
   importAgentRecords,
   inspectAgentWorkspace,
+  selectAgentCitations,
+  updateAgentReferences,
   type PreparedRecord,
 } from '../../core/agent-import.ts';
-import { paperFromCSL } from '../../core/import-export.ts';
+import { paperFromCSL, structuredExport } from '../../core/import-export.ts';
 
 const HOST = 'org.euantop.folio_agent';
 const CONFIG = 'folioAgentConnection';
@@ -32,7 +35,12 @@ const envelope = z
   .object({
     type: z.literal('request'),
     id: z.string().min(1).max(128),
-    method: z.enum(['inspect_workspace', 'import_references']),
+    method: z.enum([
+      'inspect_workspace',
+      'import_references',
+      'export_citations',
+      'update_references',
+    ]),
     params: z.record(z.string(), z.unknown()),
   })
   .strict();
@@ -66,7 +74,67 @@ const importParams = z
       .max(25),
   })
   .strict();
+const citekey = z.string().min(1).max(3000);
+const exportParams = z.strictObject({
+  workspaceId: z.string().min(1),
+  citekeys: z.array(citekey).min(1).max(500),
+  format: z.enum(['bibtex', 'gbt7714', 'apa', 'acm']),
+});
+const note = z.discriminatedUnion('mode', [
+  z.strictObject({
+    mode: z.literal('append'),
+    markdown: z
+      .string()
+      .max(MAX_INBOUND)
+      .refine((value) => /\S/u.test(value)),
+  }),
+  z.strictObject({
+    mode: z.literal('replace'),
+    markdown: z.string().max(MAX_INBOUND),
+    expectedNotesUpdatedAt: z.string().max(100),
+  }),
+]);
+const update = z
+  .strictObject({
+    reference: z.union([
+      z.strictObject({ id: z.string().min(1).max(256) }),
+      z.strictObject({ citekey }),
+    ]),
+    categories: z.array(z.string().trim().min(1).max(150)).max(100).default([]),
+    note: note.optional(),
+    attachments: z.array(fileSchema).max(10).default([]),
+    links: z
+      .array(
+        z.strictObject({
+          name: z
+            .string()
+            .trim()
+            .min(1)
+            .max(300)
+            .refine((name) => !/[\u0000-\u001f]/.test(name)),
+          url: z
+            .string()
+            .max(4000)
+            .pipe(z.url({ protocol: /^https?$/ })),
+        }),
+      )
+      .max(10)
+      .default([]),
+  })
+  .refine(
+    (value) =>
+      value.note || value.categories.length || value.attachments.length || value.links.length,
+    'Supply at least one change for each reference.',
+  );
+const updateParams = z.strictObject({
+  workspaceId: z.string().min(1),
+  updates: z.array(update).min(1).max(25),
+});
 const byteLength = (x: unknown) => new TextEncoder().encode(JSON.stringify(x)).length;
+function boundedResponse<T>(result: T, guidance: string): T {
+  if (byteLength(result) > MAX_OUTBOUND) throw Error('Result exceeds 8 MiB. ' + guidance);
+  return result;
+}
 async function prepareImage(file: z.infer<typeof fileSchema>) {
   if (!/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(file.dataBase64))
     throw Error('Invalid image base64.');
@@ -107,9 +175,43 @@ export async function executeAgentRequest(
   if (request.method === 'inspect_workspace') {
     const db = await store.read();
     assertActive();
-    const result = inspectAgentWorkspace(db, { ...methodParams, workspaceId: grant.workspaceId });
-    if (byteLength(result) > MAX_OUTBOUND) throw Error('Page exceeds 8 MiB. Reduce the page size.');
-    return result;
+    return boundedResponse(
+      inspectAgentWorkspace(db, { ...methodParams, workspaceId: grant.workspaceId }),
+      'Reduce the page size.',
+    );
+  }
+  if (request.method === 'export_citations') {
+    const { citekeys, format } = exportParams.parse(methodParams);
+    const db = await store.read();
+    assertActive();
+    const papers = selectAgentCitations(db, grant.workspaceId, citekeys);
+    const content =
+      format === 'bibtex'
+        ? structuredExport(papers, 'bibtex')
+        : await formatBibliographyText(papers, format === 'gbt7714' ? 'gbt2015' : format);
+    assertActive();
+    return boundedResponse({ format, content }, 'Export fewer references per call.');
+  }
+  if (request.method === 'update_references') {
+    const { updates } = updateParams.parse(methodParams);
+    const prepared = await Promise.all(
+      updates.map(async (entry) => ({
+        ...entry,
+        attachments: await Promise.all(entry.attachments.map(prepareImage)),
+      })),
+    );
+    const { result, library } = await store.transaction(
+      (db, saveBlob) => {
+        assertActive();
+        return boundedResponse(
+          updateAgentReferences(db, grant.workspaceId, prepared, saveBlob),
+          'Use a smaller update batch.',
+        );
+      },
+      prepared.some((entry) => entry.attachments.length > 0),
+      (receipt) => receipt.updated > 0,
+    );
+    return { ...result, revision: library.revision };
   }
   const params = importParams.parse(methodParams);
   const prepared: PreparedRecord[] = await Promise.all(

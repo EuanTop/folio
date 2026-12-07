@@ -23,7 +23,7 @@ function safeHTML(html: string) {
   }
   return doc.body.innerHTML;
 }
-export async function formatBibliography(papers: Paper[], styleId: string) {
+async function formatEntries(papers: Paper[], styleId: string) {
   const style = STYLES.find((s) => s.id === styleId);
   if (!style) throw Error('不支持的参考样式');
   if (!papers.length) throw Error('请先选择论文');
@@ -55,12 +55,19 @@ export async function formatBibliography(papers: Paper[], styleId: string) {
     e.dealloc(ptr, bytes.length);
   }
   if (result.error) throw Error(result.error);
-  const entries = result.entries.map((r: any) => ({ ...r, html: safeHTML(r.html) }));
+  const entries: { id: string; text: string; html: string }[] = result.entries;
+  return { style: style.label, entries, text: entries.map((entry) => entry.text).join('\n\n') };
+}
+export async function formatBibliographyText(papers: Paper[], styleId: string) {
+  return (await formatEntries(papers, styleId)).text;
+}
+export async function formatBibliography(papers: Paper[], styleId: string) {
+  const result = await formatEntries(papers, styleId);
+  const entries = result.entries.map((entry) => ({ ...entry, html: safeHTML(entry.html) }));
   return {
-    style: style.label,
+    ...result,
     entries,
-    text: entries.map((e: any) => e.text).join('\n\n'),
-    html: `<div class="csl-bib-body">${entries.map((e: any) => `<div class="csl-entry">${e.html}</div>`).join('\n')}</div>`,
+    html: `<div class="csl-bib-body">${entries.map((entry) => `<div class="csl-entry">${entry.html}</div>`).join('\n')}</div>`,
   };
 }
 export function exportRTF(text: string) {

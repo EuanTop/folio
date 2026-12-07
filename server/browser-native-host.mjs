@@ -49,7 +49,12 @@ async function handle(socket) {
       if (
         requestId ||
         request.type !== 'call' ||
-        !['import_references', 'inspect_workspace'].includes(request.method) ||
+        ![
+          'import_references',
+          'inspect_workspace',
+          'export_citations',
+          'update_references',
+        ].includes(request.method) ||
         !request.params ||
         request.params.installationId !== active.installationId ||
         request.params.workspaceId !== active.workspaceId

@@ -1243,7 +1243,7 @@ export function Settings({
         <AgentSettings notify={notify} />
         <section className="about">
           <strong>folio</strong>
-          <span>0.3.4 · MIT</span>
+          <span>0.3.5 · MIT</span>
           <a href="https://citationstyles.org/" target="_blank" rel="noreferrer">
             CSL styles · CC BY-SA 3.0
           </a>

@@ -15,7 +15,8 @@ Codex, Antigravity (Gemini), and other local stdio MCP clients can connect concu
 
 1. Call `list_connections`. Match the intended workspace and pass its `installationId` and `workspaceId` together on subsequent calls.
 2. Call `import_references` with CSL records, category names, Markdown evidence notes, and optional image attachments. Batch at most 25 records and keep each serialized request below 750,000 UTF-8 bytes. Check the receipt for skipped conflicts.
-3. Call `inspect_workspace` to read back records, notes, and attachment metadata. Carry the returned revision through pagination. If another client changes the library between pages, restart from offset 0 with a fresh revision.
+3. Call `inspect_workspace` with `lightweight: true` and whichever filters apply: `query` (title, author, DOI, citekey), `category`, `hasNotes`, or `noteContains` (such as `待补`). Use `includeNotes` and `includeAttachments` for an evidence readback. Keep the filters and revision across pages. If another client changes the library between pages, restart at offset 0.
+4. Call `update_references` to add categories or evidence to existing references. Send up to 25 `updates` with a `reference` selected by `id` or exact `citekey` and any of `categories`, `note`, image `attachments`, and HTTP(S) `links` (`{ name, url }`). Use `note: { mode: "append", markdown }` to add evidence. To replace a note, send `mode: "replace"`, the complete Markdown, and the latest `expectedNotesUpdatedAt` from `inspect_workspace`. Notes and attachments belong to the shared reference. Read back the changed fields after writing.
 
 ## Import a discovered paper
 
@@ -25,7 +26,7 @@ Codex, Antigravity (Gemini), and other local stdio MCP clients can connect concu
 
 ## Export, then check citations
 
-1. Select the exact records in Folio. For LaTeX, export BibTeX, preserve citation keys, and let the venue template control bibliography formatting. For Word or plain text, choose the required style in Folio and use its formatted export. Follow the style instructions for the actual submission.
+1. Select the exact records in Folio. In a connected workspace, call `export_citations` with both workspace identifiers, the exact `citekeys`, and `format` (`bibtex`, `gbt7714`, `apa`, or `acm`). Use the returned `content` verbatim. In the library UI, select the records and choose the required export style. For LaTeX, preserve the exported BibTeX citation keys and let the venue template control bibliography formatting.
 2. Verify the exported records against publisher or proceedings metadata. Check title, author order, year, venue, publication identifier, and pages or article number when applicable. Check duplicate keys and confirm manuscript citation keys resolve. Fix verified metadata in the authorized source and re-export. Flag discrepancies and unknown fields.
 3. When operating from a Folio browser metadata backup, use the read-only helper in this skill to export selected records with Folio's own engine. In a trusted EuanTop/folio checkout with dependencies installed, run:
 

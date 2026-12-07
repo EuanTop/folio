@@ -7,7 +7,7 @@ export default defineConfig({
     name: 'Folio',
     default_locale: 'en',
     description: '__MSG_extensionDescription__',
-    version: '0.3.4',
+    version: '0.3.5',
     key: EXTENSION_PUBLIC_KEY,
     permissions: [
       'activeTab',
