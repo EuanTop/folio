@@ -1,6 +1,6 @@
 import { Cite } from '@citation-js/core';
-import '@citation-js/plugin-bibtex';
 import '@citation-js/plugin-ris';
+import { exportBibTeX } from './bibtex.ts';
 import { toCSL, type Paper } from './model.ts';
 import { CSL_TYPES, BIBLIO_FIELDS, ITEM_TYPES, itemDefinition } from './item-types.ts';
 const dateString = (value: any) => {
@@ -56,6 +56,7 @@ export function paperFromCSL(item: any): Partial<Paper> & { title: string } {
   };
 }
 export function structuredExport(papers: Paper[], format: 'bibtex' | 'ris' | 'json') {
+  if (format === 'bibtex') return exportBibTeX(papers);
   if (format === 'json') return JSON.stringify(papers.map(toCSL), null, 2);
   return new Cite(papers.map(toCSL)).format(format, { format: 'text' });
 }

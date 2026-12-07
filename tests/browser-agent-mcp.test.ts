@@ -206,7 +206,10 @@ test('MCP 真子进程、原生分帧、伪扩展与隔离数据库端到端往�
     expect((await call('inspect_workspace', b)).total).toBe(0);
 
     await call('import_references', { ...a, records: [{
-      csl: { title: 'Round-trip without notes', DOI: '10.1234/other' },
+      csl: {
+        type: 'webpage', title: '中文网页', DOI: '10.1234/other',
+        URL: 'https://shanghaitype.org/中文', 'citation-key': 'ref中文网页',
+      },
       categories: ['Source'],
     }] });
     const { id, citekey } = result.records[0];
@@ -243,6 +246,10 @@ test('MCP 真子进程、原生分帧、伪扩展与隔离数据库端到端往�
     const selection = { ...a, citekeys: [second.citekey, citekey] };
     const exports = await Promise.all(formats.map((format) =>
       call('export_citations', { ...selection, format })));
+    expect(exports[0].content).toContain('title = {中文网页}');
+    expect(exports[0].content).toContain('language = {chinese}');
+    expect(exports[0].content).toContain('author = {{上海活字}}');
+    expect(exports[0].content).toContain('url = {https://shanghaitype.org/%E4%B8%AD%E6%96%87}');
     const win = new Window();
     vi.stubGlobal('DOMParser', win.DOMParser);
     try {

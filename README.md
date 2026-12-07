@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/EuanTop/folio/actions/workflows/ci.yml"><img src="https://github.com/EuanTop/folio/actions/workflows/ci.yml/badge.svg" alt="Build and tests"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.3.5-1761ff" alt="Version 0.3.5"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.3.6-1761ff" alt="Version 0.3.6"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1761ff" alt="License: MIT"></a>
 </p>
 
@@ -49,7 +49,7 @@
 
 ## 快速开始
 
-当前版本 **0.3.5**，通过源码构建安装，适用于 Chrome、Arc 和 Dia 等 Chromium 浏览器。界面和内置示例根据浏览器语言显示简体中文或英文。
+当前版本 **0.3.6**，通过源码构建安装，适用于 Chrome、Arc 和 Dia 等 Chromium 浏览器。界面和内置示例根据浏览器语言显示简体中文或英文。
 
 ### 1. 构建扩展
 

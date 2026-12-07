@@ -64,6 +64,88 @@ test('BibTeX 引用键、标题和 DOI 往返', () => {
   expect(imported.doi).toBe(paper.doi);
   expect(imported.citekey).toBe(paper.citekey);
 });
+test('BibTeX 保留中文标题、学校、出版说明和作者，并标明中文', () => {
+  const thesis = PaperSchema.parse({
+    ...paper,
+    citekey: '王2026字体',
+    type: 'thesis',
+    itemType: 'thesis',
+    genre: "Master's thesis",
+    title: '中文字体：设计与实践',
+    publisher: '北京师范大学',
+    authors: [{ family: '王', given: '小明' }],
+    extraCSL: { howpublished: '校内出版 & 论文存档' },
+  });
+  const text = structuredExport([thesis], 'bibtex');
+  expect(text).toContain('@mastersthesis{王2026字体,');
+  expect(text).toContain('author = {王, 小明}');
+  expect(text).toContain('title = {中文字体：设计与实践}');
+  expect(text).toContain('school = {北京师范大学}');
+  expect(text).toContain('howpublished = {校内出版 \\& 论文存档}');
+  expect(text).toContain('language = {chinese}');
+  expect(parseReferences(text)[0]).toMatchObject({ title: thesis.title, citekey: thesis.citekey });
+});
+test.each([
+  [
+    'ref上海活字',
+    '上海活字 — 印刷活字设计的「稳、整、匀」',
+    'shanghaitype.org/徐学成档案/%E6%96%87%E7%AB%A0?题=印刷#索引',
+    '上海活字',
+  ],
+  [
+    'justfont',
+    '「簡單即美」背後的不簡單：解密凝書體 - justfont blog',
+    'blog.justfont.com/2019/06/creation-process-of-creamfont',
+    'justfont',
+  ],
+  [
+    'refReusingShapes',
+    'Reusing Shapes: Components — Glyphs Handbook',
+    'handbook.glyphsapp.com/components',
+    'Glyphs Handbook',
+  ],
+  [
+    'refNewin',
+    'New in FontLab 8: Build & assemble - FontLab 8',
+    'help.fontlab.com/fontlab/8/whats-new/build-assemble',
+    'FontLab',
+  ],
+] as const)('BibTeX 网页 %s 无署名时使用站点名', (citekey, title, path, site) => {
+  const webpage = PaperSchema.parse({
+    ...paper,
+    type: 'webpage',
+    itemType: 'webpage',
+    citekey,
+    title,
+    url: 'https://' + path,
+    authors: [],
+    publisher: '',
+    containerTitle: '',
+  });
+  const text = structuredExport([webpage], 'bibtex');
+  expect(text).toContain(`@misc{${citekey},`);
+  expect(text).toContain(`author = {{${site}}}`);
+  expect(text).toContain('url = {' + new URL(webpage.url).href + '}');
+  expect(text).not.toContain('%25E6');
+  expect(JSON.parse(structuredExport([webpage], 'json'))[0].author).toBeUndefined();
+  if (citekey === 'refNewin') expect(text).toContain('Build \\& assemble');
+});
+test('BibTeX 优先使用已有作者或出版方，并区分日文和中文标题', () => {
+  const webpage = PaperSchema.parse({
+    ...paper,
+    type: 'webpage',
+    title: '日本語の書体',
+    url: 'https://example.org/',
+    publisher: '出版机构',
+    authors: [{ given: 'José', family: 'García' }],
+  });
+  const text = structuredExport([webpage], 'bibtex');
+  expect(text).toContain('author = {García, José}');
+  expect(text).not.toContain('language = {chinese}');
+  expect(structuredExport([{ ...webpage, authors: [] }], 'bibtex')).toContain(
+    'author = {{出版机构}}',
+  );
+});
 test.each(['ris', 'json'] as const)('%s 导出再导入', (format) => {
   const p = parseReferences(structuredExport([paper], format))[0];
   expect(p.title).toBe(paper.title);
