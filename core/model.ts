@@ -12,6 +12,9 @@ export const AuthorSchema = z.object({
   family: z.string().default(''),
   given: z.string().default(''),
   literal: z.string().optional(),
+  'dropping-particle': z.string().optional(),
+  'non-dropping-particle': z.string().optional(),
+  suffix: z.string().optional(),
 });
 const MetricSchema = z.object({
   value: z.number().nonnegative(),
@@ -85,6 +88,15 @@ export const PaperSchema = z.object({
   citekey: z.string().default(''),
   notes: z.string().max(2_000_000).default(''),
   notesUpdatedAt: z.string().default(''),
+  metadataCorrections: z
+    .array(
+      z.object({
+        at: z.string(),
+        source: z.object({ url: z.string(), note: z.string() }),
+        fields: z.array(z.object({ key: z.string(), before: z.unknown(), after: z.unknown() })),
+      }),
+    )
+    .optional(),
   citationLookup: z
     .object({
       state: z.enum(['pending', 'failed', 'unavailable', 'available']),
@@ -176,6 +188,12 @@ export const STYLES = [
     file: 'china-national-standard-gb-t-7714-2015-numeric',
     locale: 'zh-CN',
   },
+  {
+    id: 'gbt2025',
+    label: 'GB/T 7714-2025',
+    file: 'china-national-standard-gb-t-7714-2025-numeric',
+    locale: 'zh-CN',
+  },
   { id: 'acm', label: 'ACM', file: 'association-for-computing-machinery', locale: 'en-US' },
   { id: 'ieee', label: 'IEEE', file: 'ieee', locale: 'en-US' },
   { id: 'apa', label: 'APA 7', file: 'apa', locale: 'en-US' },
@@ -220,15 +238,9 @@ export function toCSL(p: Paper) {
     id: p.id,
     type: p.type,
     title: p.title,
-    author: p.authors.map((a) =>
-      a.literal ? { literal: a.literal } : { family: a.family, given: a.given },
-    ),
-    editor: p.editors.map((a) =>
-      a.literal ? { literal: a.literal } : { family: a.family, given: a.given },
-    ),
-    translator: p.translators.map((a) =>
-      a.literal ? { literal: a.literal } : { family: a.family, given: a.given },
-    ),
+    author: p.authors.map(({ literal, ...name }) => (literal ? { literal } : name)),
+    editor: p.editors.map(({ literal, ...name }) => (literal ? { literal } : name)),
+    translator: p.translators.map(({ literal, ...name }) => (literal ? { literal } : name)),
     issued: p.issuedDate
       ? { 'date-parts': [p.issuedDate.split('-').map(Number)] }
       : p.year
@@ -241,7 +253,7 @@ export function toCSL(p: Paper) {
     genre: p.genre || ('genre' in definition ? definition.genre : ''),
     custom: { ...((p.extraCSL.custom as object) || {}), folioItemType: definition.id },
     'container-title': p.containerTitle,
-    DOI: p.doi,
+    DOI: normalizeDOI(p.doi),
     URL: p.url,
     volume: p.volume,
     issue: p.issue,

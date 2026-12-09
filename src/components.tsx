@@ -32,6 +32,8 @@ import {
 import { api, download, sessionInfo, openAttachment } from './api.ts';
 import { importLegacyDirectory } from '../extension/runtime/migration.ts';
 import { STYLES, type Paper, type Library } from '../core/model.ts';
+import { MAX_CSL_BYTES, type CitationStyle } from '../core/citation-style.ts';
+import { type bibliographyWarnings } from '../core/citation-export.ts';
 
 export function Modal({
   title,
@@ -166,6 +168,9 @@ export function NameDialog({
 }
 type Bibliography = {
   style: string;
+  citationStyle: CitationStyle;
+  warnings: ReturnType<typeof bibliographyWarnings>;
+  keyProblems: string[];
   entries: { html: string; text: string }[];
   text: string;
   html: string;
@@ -182,11 +187,22 @@ export function ExportPanel({
   notify: (message: string) => void;
 }) {
   const [style, setStyle] = useState(localStorage.getItem('folio-style') || 'gbt2015');
+  const [styles, setStyles] = useState<{ id: string; label: string; version?: string }[]>([...STYLES]);
   const [data, setData] = useState<Bibliography | null>(null);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(true);
   const [format, setFormat] = useState('txt');
   const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    let active = true;
+    api<CitationStyle[]>('/styles').then((result) => {
+      if (!active) return;
+      setStyles(result);
+    }).catch((err) => {
+      if (active) notify(err.message);
+    });
+    return () => { active = false; };
+  }, []);
   useEffect(() => {
     let active = true;
     setBusy(true);
@@ -247,6 +263,22 @@ export function ExportPanel({
       notify((e as Error).message);
     }
   }
+  async function importStyle(file: File) {
+    try {
+      if (file.size > MAX_CSL_BYTES)
+        throw Error(text('CSL 文件不能超过 256 KB', 'CSL file exceeds 256 KB.'));
+      const result = await api<CitationStyle & { conflict: boolean }>('/styles', { xml: await file.text() });
+      setStyles((current) =>
+        current.some((entry) => entry.id === result.id) ? current : [...current, result],
+      );
+      setStyle(result.id);
+      notify(result.conflict
+        ? text('已导入，同名样式的各个版本可分别选择', 'Imported as a separate style version.')
+        : text('样式已导入', 'Citation style imported.'));
+    } catch (err) {
+      notify((err as Error).message);
+    }
+  }
   return (
     <section
       className="export-panel"
@@ -276,14 +308,44 @@ export function ExportPanel({
       <label className="style-picker">
         <span className="sr-only">{text('参考文献样式', 'Citation style')}</span>
         <select value={style} onChange={(e) => setStyle(e.target.value)}>
-          {STYLES.map((s) => (
+          {styles.map((s) => (
             <option value={s.id} key={s.id}>
-              {s.label}
+              {s.id.startsWith('custom-') && s.version ? `${s.label} · ${s.version}` : s.label}
             </option>
           ))}
         </select>
         <CaretDownIcon size={15} />
       </label>
+      <div className="detail-actions">
+        <label className="button file-label">
+          {text('导入 CSL 样式', 'Import CSL style')}
+          <input
+            type="file"
+            accept=".csl,application/xml,text/xml"
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = '';
+              if (file) void importStyle(file);
+            }}
+          />
+        </label>
+        {data?.citationStyle && <small className="muted">
+          {text('样式版本', 'Style version')} {data.citationStyle.version}
+        </small>}
+      </div>
+      {data?.warnings.length ? (
+        <details>
+          <summary>{text('缺少书目字段', 'Missing bibliographic fields')} · {data.warnings.length}</summary>
+          <ul>{data.warnings.map(({ id, title, fields }) => (
+            <li key={id}>{title} · {fields.join(', ')}</li>
+          ))}</ul>
+        </details>
+      ) : null}
+      {format === 'bibtex' && data?.keyProblems.length ? (
+        <ul className="error" role="alert">
+          {data.keyProblems.map((problem) => <li key={problem}>{problem}</li>)}
+        </ul>
+      ) : null}
       <div className="bibliography-preview" aria-busy={busy}>
         {busy ? (
           <div className="loading">
@@ -324,7 +386,7 @@ export function ExportPanel({
           <button
             className="button square"
             aria-label={text('下载参考列表', 'Download bibliography')}
-            disabled={busy || !!error}
+            disabled={busy || !!error || (format === 'bibtex' && !!data?.keyProblems.length)}
             onClick={save}
           >
             <DownloadSimpleIcon size={19} />
@@ -1243,7 +1305,7 @@ export function Settings({
         <AgentSettings notify={notify} />
         <section className="about">
           <strong>folio</strong>
-          <span>0.3.7 · MIT</span>
+          <span>0.4.0 · MIT</span>
           <a href="https://citationstyles.org/" target="_blank" rel="noreferrer">
             CSL styles · CC BY-SA 3.0
           </a>

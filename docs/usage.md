@@ -22,7 +22,8 @@
 
 选择需要引用的文献，打开导出面板，选择排版样式，然后复制或导出结果。
 
-- 内置样式：GB/T 7714-2015、APA、IEEE、ACM、Chicago、Harvard、MLA。
+- 内置样式包括 GB/T 7714-2015、GB/T 7714-2025、APA、IEEE、ACM、Chicago、Harvard 和 MLA。导出面板可以导入使用简体中文或美式英语术语的独立 `.csl` 并预览选中文献。相同样式的不同版本各自保留，版本标识来自样式文件的内容。
+- 导出面板会提示缺少的作者、日期等字段。BibTeX 会拦截无效或冲突的引用键。富文本书目保留斜体、上标等样式。
 - 排版结果：TXT、HTML、RTF。
 - 文献交换：BibTeX、RIS、CSL-JSON。
 - 笔记导出：Markdown。
@@ -78,7 +79,8 @@ gemini mcp add --scope user folio-browser "$(command -v node)" "$PWD/server/brow
 - `list_connections` 返回已授权的浏览器安装及工作空间标识。
 - `import_references` 接收两个标识和一批文献。每条含 `csl`、`categories`，可附 `note` 和 `attachments`。附件含文件名、MIME 类型及 Base64 内容。单批最多 25 条，整条请求须小于 750,000 个 UTF-8 字节。按回执处理被跳过的条目。
 - `inspect_workspace` 会先在扩展内筛选，再分页返回结果。`query` 匹配题名、作者、DOI 或引用键的子串，`category` 接收分类名称或 ID。`hasNotes` 按是否有非空白笔记筛选，`noteContains` 查找 Markdown 笔记中的字词，例如「待补」。多个条件同时生效。`lightweight: true` 返回题名、作者、年份、DOI、引用键、分类名及证据状态，适合大文献库。用 `includeNotes` 和 `includeAttachments` 回读完整笔记和附件著录。继续分页时保持筛选条件，传入 `nextOffset` 和 `revision`。
-- `export_citations` 接收同一工作空间内的 1–500 个精确 `citekeys` 和 `format`。支持 `bibtex`、`gbt7714`（GB/T 7714-2015 顺序编码）、`apa`（APA 7）和 `acm`，结果的 `content` 字段与界面相应的 BibTeX 或 TXT 导出一致。缺少引用键或键有歧义时会报错。
+- `list_citation_styles` 列出安装中的内置和自定义样式，包含 `id`、名称和内容版本。`export_citations` 接收同一工作空间内的 1–500 个精确 `citekeys`。`format` 可用 `bibtex`、`gbt2015`、`gbt2025`、`apa` 和 `acm`。`gbt7714` 沿用 2015 版。`format: "text"` 搭配 `styleId` 可选择任意已安装样式。结果包含正文 `content`、缺字段提示和已使用的文本样式版本。
+- 用 `update_references` 更正已核对的书目信息时，每项附上 `metadata: { expectedUpdatedAt, source: { url, note }, changes }`。`updatedAt` 来自 `inspect_workspace`。`changes` 支持 `title`、`authors`、`containerTitle`、`doi` 和 `issuedDate`。先用 `mode: "preview"` 回读新旧值和来源，再把同样的更正、`mode: "apply"` 和预览的 `previewToken` 一起提交。令牌有效期为十分钟。条目期间发生变化时需要重新预览。多个工作空间共用的文献会显示同一份书目信息。用 `includeMetadataHistory: true` 回读已提交的更正。
 - `update_references` 接收最多 25 项 `updates`。每项的 `reference` 使用 `{ id }` 或 `{ citekey }`。`categories` 按名称追加分类，缺少的分类会在当前工作空间创建。`note: { mode: "append", markdown }` 追加 Markdown。`note: { mode: "replace", markdown, expectedNotesUpdatedAt }` 用于替换原文或清除「待补」标记，其中 `expectedNotesUpdatedAt` 取自轻量回读或包含完整笔记的回读，并原样传入。`links` 接收 `{ name, url }`，将 HTTP(S) 来源链接写入笔记。`attachments` 与导入接口使用相同的图片格式。分类属于当前工作空间，共享文献的笔记和附件也会在该文献所属的其他工作空间显示。整批更新同时成功或回滚，回执提供分类、笔记版本和附件数量。单批请求须小于 750,000 个 UTF-8 字节。
 
 `npm run mcp` 仍连接本机独立文件库。Dia 日常收藏、笔记与排版无需启动 MCP。

@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import { extensionAPI } from './platform.ts';
 import type { BrowserStore } from './store.ts';
-import { formatBibliographyText } from './format.ts';
+import { formatBibliographyText, listCitationStyles } from './format.ts';
+import { bibliographyWarnings } from '../../core/citation-export.ts';
+import { correctionParams } from '../../core/reference-correction.ts';
 import {
   agentWorkspace,
+  agentCorrectionState,
   importAgentRecords,
   inspectAgentWorkspace,
   selectAgentCitations,
@@ -39,6 +42,7 @@ const envelope = z
       'inspect_workspace',
       'import_references',
       'export_citations',
+      'list_citation_styles',
       'update_references',
     ]),
     params: z.record(z.string(), z.unknown()),
@@ -78,7 +82,8 @@ const citekey = z.string().min(1).max(3000);
 const exportParams = z.strictObject({
   workspaceId: z.string().min(1),
   citekeys: z.array(citekey).min(1).max(500),
-  format: z.enum(['bibtex', 'gbt7714', 'apa', 'acm']),
+  format: z.enum(['bibtex', 'gbt7714', 'gbt2015', 'gbt2025', 'apa', 'acm', 'text']),
+  styleId: z.string().min(1).max(100).optional(),
 });
 const note = z.discriminatedUnion('mode', [
   z.strictObject({
@@ -102,6 +107,7 @@ const update = z
     ]),
     categories: z.array(z.string().trim().min(1).max(150)).max(100).default([]),
     note: note.optional(),
+    metadata: correctionParams.optional(),
     attachments: z.array(fileSchema).max(10).default([]),
     links: z
       .array(
@@ -123,13 +129,42 @@ const update = z
   })
   .refine(
     (value) =>
-      value.note || value.categories.length || value.attachments.length || value.links.length,
+      value.metadata ||
+      value.note ||
+      value.categories.length ||
+      value.attachments.length ||
+      value.links.length,
     'Supply at least one change for each reference.',
   );
 const updateParams = z.strictObject({
   workspaceId: z.string().min(1),
   updates: z.array(update).min(1).max(25),
+  mode: z.enum(['preview', 'apply']).optional(),
+  previewToken: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .optional(),
 });
+function correctionPreviewKey(params: z.infer<typeof updateParams>) {
+  const corrections = params.updates.flatMap(({ reference, metadata }) =>
+    metadata ? [{ reference, metadata }] : [],
+  );
+  return corrections.length ? JSON.stringify([params.workspaceId, corrections]) : undefined;
+}
+const previews = new WeakMap<
+  BrowserStore,
+  Map<string, { key: string; state: string; expires: number }>
+>();
+function recordCorrectionPreview(store: BrowserStore, key: string, state: string) {
+  const active = previews.get(store) ?? new Map();
+  previews.set(store, active);
+  if (active.size >= 128) active.delete(active.keys().next().value!);
+  const token = Array.from(crypto.getRandomValues(new Uint8Array(32)), (byte) =>
+    byte.toString(16).padStart(2, '0'),
+  ).join('');
+  active.set(token, { key, state, expires: Date.now() + 10 * 60_000 });
+  return token;
+}
 const byteLength = (x: unknown) => new TextEncoder().encode(JSON.stringify(x)).length;
 function boundedResponse<T>(result: T, guidance: string): T {
   if (byteLength(result) > MAX_OUTBOUND) throw Error('Result exceeds 8 MiB. ' + guidance);
@@ -172,6 +207,13 @@ export async function executeAgentRequest(
   if (installationId !== grant.installationId) throw Error('This installation is not authorized.');
   if (methodParams.workspaceId !== grant.workspaceId)
     throw Error('This workspace is not authorized.');
+  if (request.method === 'list_citation_styles') {
+    z.strictObject({ workspaceId: z.string().min(1) }).parse(methodParams);
+    agentWorkspace(await store.read(), grant.workspaceId);
+    const styles = await listCitationStyles();
+    assertActive();
+    return { styles };
+  }
   if (request.method === 'inspect_workspace') {
     const db = await store.read();
     assertActive();
@@ -181,28 +223,65 @@ export async function executeAgentRequest(
     );
   }
   if (request.method === 'export_citations') {
-    const { citekeys, format } = exportParams.parse(methodParams);
+    const { citekeys, format, styleId } = exportParams.parse(methodParams);
+    if ((format === 'text') !== Boolean(styleId))
+      throw Error('Supply styleId with the text format.');
     const db = await store.read();
     assertActive();
     const papers = selectAgentCitations(db, grant.workspaceId, citekeys);
-    const content =
-      format === 'bibtex'
-        ? structuredExport(papers, 'bibtex')
-        : await formatBibliographyText(papers, format === 'gbt7714' ? 'gbt2015' : format);
+    const warnings = bibliographyWarnings(papers);
+    if (format === 'bibtex')
+      return boundedResponse(
+        { format, content: structuredExport(papers, 'bibtex'), warnings },
+        'Export fewer references per call.',
+      );
+    const { text, citationStyle } = await formatBibliographyText(
+      papers,
+      styleId ?? (format === 'gbt7714' ? 'gbt2015' : format),
+    );
     assertActive();
-    return boundedResponse({ format, content }, 'Export fewer references per call.');
+    return boundedResponse(
+      { format, content: text, citationStyle, warnings },
+      'Export fewer references per call.',
+    );
   }
   if (request.method === 'update_references') {
-    const { updates } = updateParams.parse(methodParams);
+    const params = updateParams.parse(methodParams);
+    const { updates, mode, previewToken } = params;
+    const key = correctionPreviewKey(params);
+    const receipt = previewToken ? previews.get(store)?.get(previewToken) : undefined;
+    if (
+      key &&
+      mode !== 'preview' &&
+      (mode !== 'apply' || receipt?.key !== key || receipt.expires <= Date.now())
+    )
+      throw Error('Preview the same metadata corrections before applying them.');
     const prepared = await Promise.all(
       updates.map(async (entry) => ({
         ...entry,
         attachments: await Promise.all(entry.attachments.map(prepareImage)),
       })),
     );
+    if (mode === 'preview') {
+      const db = await store.read();
+      assertActive();
+      const state = key ? agentCorrectionState(db, grant.workspaceId, prepared) : '';
+      const result = updateAgentReferences(db, grant.workspaceId, prepared, () => {});
+      return boundedResponse(
+        {
+          ...result,
+          preview: true,
+          previewToken: key && recordCorrectionPreview(store, key, state),
+          revision: db.revision,
+        },
+        'Use a smaller update batch.',
+      );
+    }
     const { result, library } = await store.transaction(
       (db, saveBlob) => {
         assertActive();
+        if (receipt && receipt.state !== agentCorrectionState(db, grant.workspaceId, prepared))
+          throw Error('This reference changed. Inspect and preview it again.');
         return boundedResponse(
           updateAgentReferences(db, grant.workspaceId, prepared, saveBlob),
           'Use a smaller update batch.',
@@ -211,6 +290,7 @@ export async function executeAgentRequest(
       prepared.some((entry) => entry.attachments.length > 0),
       (receipt) => receipt.updated > 0,
     );
+    if (previewToken) previews.get(store)?.delete(previewToken);
     return { ...result, revision: library.revision };
   }
   const params = importParams.parse(methodParams);
@@ -268,6 +348,7 @@ export function createAgentBridge(store: BrowserStore) {
   }
   function stop() {
     generation++;
+    previews.delete(store);
     const port = current;
     current = undefined;
     currentWorkspace = '';

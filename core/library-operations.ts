@@ -1,5 +1,6 @@
 import { normalizeItemType } from './item-types.ts';
 import { PaperSchema, normalizeDOI, type Library, type Paper } from './model.ts';
+import { citationKeyIdentity } from './citation-export.ts';
 export function validateRelations(db: Library) {
   const ws = new Set(db.workspaces.map((w) => w.id));
   const ps = new Set(db.papers.map((p) => p.id));
@@ -88,9 +89,11 @@ function makeCitekey(p: Partial<Paper>, db: Library) {
   const base =
     `${p.authors?.[0]?.family || 'ref'}${p.year ?? ''}${p.title?.split(/\s+/).slice(0, 2).join('') || ''}`
       .replace(/[^\p{L}\p{N}_-]/gu, '')
-      .slice(0, 70);
+      .slice(0, 70)
+      .replace(/[\uD800-\uDFFF]$/u, '') || 'ref';
   let key = base;
   let i = 1;
-  while (db.papers.some((p) => p.citekey === key)) key = `${base}_${i++}`;
+  while (db.papers.some((p) => citationKeyIdentity(p.citekey) === citationKeyIdentity(key)))
+    key = `${base}_${i++}`;
   return key;
 }

@@ -9,7 +9,7 @@
 
 <p align="center">
   <a href="https://github.com/EuanTop/folio/actions/workflows/ci.yml"><img src="https://github.com/EuanTop/folio/actions/workflows/ci.yml/badge.svg" alt="Build and tests"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.3.7-1761ff" alt="Version 0.3.7"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-0.4.0-1761ff" alt="Version 0.4.0"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-1761ff" alt="License: MIT"></a>
 </p>
 
@@ -45,11 +45,11 @@
 2. **整理** — 放入对应课题的工作空间与分类，补充笔记和附件。
 3. **引用** — 选择文献和排版样式，复制参考文献或导出到写作工具。
 
-内置样式：**GB/T 7714-2015 · APA · IEEE · ACM · Chicago · Harvard · MLA**。排版引擎与样式随扩展提供，断网也能生成参考文献。
+内置 **GB/T 7714-2015、GB/T 7714-2025、APA、IEEE、ACM、Chicago、Harvard 和 MLA**，也可以导入本地独立 CSL 样式。排版引擎与样式随扩展提供，断网也能生成参考文献。
 
 ## 快速开始
 
-当前版本 **0.3.7**，通过源码构建安装，适用于 Chrome、Arc 和 Dia 等 Chromium 浏览器。界面和内置示例根据浏览器语言显示简体中文或英文。
+当前版本 **0.4.0**，通过源码构建安装，适用于 Chrome、Arc 和 Dia 等 Chromium 浏览器。界面和内置示例根据浏览器语言显示简体中文或英文。
 
 ### 1. 构建扩展
 

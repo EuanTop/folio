@@ -35,6 +35,26 @@ export async function putValue(key: string, value: unknown) {
     tx.onerror = () => reject(tx.error);
   });
 }
+export async function updateValue<T>(key: string, fallback: T, update: (current: T) => T) {
+  const db = await database();
+  return new Promise<T>((resolve, reject) => {
+    const tx = db.transaction('data', 'readwrite');
+    const data = tx.objectStore('data');
+    const request = data.get(key);
+    let value: T;
+    request.onsuccess = () => {
+      try {
+        value = update(request.result ?? fallback);
+        data.put(value, key);
+      } catch (error) {
+        reject(error);
+        tx.abort();
+      }
+    };
+    tx.oncomplete = () => resolve(value);
+    tx.onabort = () => reject(tx.error || Error('Browser storage update failed.'));
+  });
+}
 const empty = (): Library => ({
   schemaVersion: 1,
   revision: 0,

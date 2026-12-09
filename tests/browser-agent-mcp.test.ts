@@ -242,12 +242,12 @@ test('MCP 真子进程、原生分帧、伪扩展与隔离数据库端到端往�
         ? 'formatter/target/wasm32-unknown-unknown/release/folio_formatter.wasm'
         : 'public' + input.pathname));
     }));
-    const formats = ['bibtex', 'gbt7714', 'apa', 'acm'] as const;
+    const formats = ['bibtex', 'gbt7714', 'gbt2025', 'apa', 'acm'] as const;
     const selection = { ...a, citekeys: [second.citekey, citekey] };
     const exports = await Promise.all(formats.map((format) =>
       call('export_citations', { ...selection, format })));
     expect(exports[0].content).toContain('@misc{ref中文网页-,');
-    expect(exports[0].content).toContain('title = {中文网页}');
+    expect(exports[0].content).toContain('title = {{中文网页}}');
     expect(exports[0].content).toContain('language = {chinese}');
     expect(exports[0].content).toContain('author = {{上海活字}}');
     expect(exports[0].content).toContain('url = {https://shanghaitype.org/%E4%B8%AD%E6%96%87}');
@@ -255,6 +255,29 @@ test('MCP 真子进程、原生分帧、伪扩展与隔离数据库端到端往�
     vi.stubGlobal('DOMParser', win.DOMParser);
     try {
       const { runtimeAPI } = await import('../extension/runtime/api.ts');
+      const xml = (await readFile('public/styles/apa.csl', 'utf8'))
+        .replace('<title>APA Style 7th edition</title>', '<title>Custom APA</title>');
+      const installed = await runtimeAPI('/styles', { xml });
+      expect(installed.ok).toBe(true);
+      const invalid = await runtimeAPI('/styles', {
+        xml: xml.replace(/(<bibliography\b[^>]*>)[\s\S]*?(<\/bibliography>)/, '$1<layout><text macro="absent-test-macro"/></layout>$2'),
+      });
+      expect(invalid.ok).toBe(false);
+      const custom = await installed.json();
+      expect(custom.id).toMatch(/^custom-[a-f0-9]{64}$/);
+      expect(custom.label).toBe('Custom APA');
+      const catalog = await call('list_citation_styles', a);
+      expect(catalog.styles).toEqual(expect.arrayContaining([
+        expect.objectContaining({ id: 'gbt2015' }),
+        expect.objectContaining({ id: 'gbt2025' }),
+        expect.objectContaining({ id: custom.id, version: custom.version }),
+      ]));
+      const formatted = await call('export_citations', { ...selection, format: 'text', styleId: custom.id });
+      expect(formatted.content).toContain('Round-trip evidence');
+      expect(formatted.citationStyle.id).toBe(custom.id);
+      const rich = await runtimeAPI('/export', { paperIds: [second.id, id], format: 'rtf', style: 'apa' });
+      expect(rich.ok).toBe(true);
+      expect((await rich.json()).content).toContain('\\i ');
       for (const [index, format] of formats.entries()) {
         const expected = await runtimeAPI('/export', {
           paperIds: [second.id, id],
@@ -312,6 +335,37 @@ test('MCP 真子进程、原生分帧、伪扩展与隔离数据库端到端往�
     }] });
     expect((await call('inspect_workspace', { ...a, noteContains: '待补' })).total).toBe(0);
     expect((await call('inspect_workspace', { ...a, category: 'Academic draft' })).total).toBe(2);
+
+    const original = (await call('inspect_workspace', { ...a, query: citekey, includeNotes: true, includeAttachments: true })).records[0];
+    const correction = {
+      ...a,
+      updates: [{
+        reference: { id },
+        metadata: {
+          expectedUpdatedAt: original.updatedAt,
+          source: { url: 'https://example.test/record', note: 'Publisher date and title' },
+          changes: { title: 'Corrected title', issuedDate: '2026-09-10' },
+        },
+      }],
+    };
+    const beforePreview = await store.read();
+    const preview = await call('update_references', { ...correction, mode: 'preview' });
+    expect(preview.records[0].metadataCorrection.fields).toEqual(expect.arrayContaining([
+      { key: 'title', before: 'Round-trip evidence', after: 'Corrected title' },
+    ]));
+    expect(await store.read()).toEqual(beforePreview);
+    await expect(call('update_references', { ...correction, mode: 'apply' })).rejects.toThrow(/preview/i);
+    const apply = { ...correction, mode: 'apply', previewToken: preview.previewToken };
+    expect((await call('update_references', apply)).updated).toBe(1);
+    await expect(call('update_references', apply)).rejects.toThrow(/preview/i);
+    const corrected = (await call('inspect_workspace', {
+      ...a, query: citekey, includeNotes: true, includeAttachments: true, includeMetadataHistory: true,
+    })).records[0];
+    expect(corrected.csl.title).toBe('Corrected title');
+    expect(corrected.notes).toBe(original.notes);
+    expect(corrected.attachments).toEqual(original.attachments);
+    expect(corrected.categories).toEqual(original.categories);
+    expect(corrected.metadataCorrections[0].source).toEqual(correction.updates[0].metadata.source);
 
     const before = await store.read();
     const received = hostA.requests.length;

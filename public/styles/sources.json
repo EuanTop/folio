@@ -8,6 +8,12 @@
       "sha256": "d9cd04f94bc21a99dc320d0a2230d5a1fb47e3634c17c5820cf975c40db3c0c7"
     },
     {
+      "name": "china-national-standard-gb-t-7714-2025-numeric",
+      "source": "https://raw.githubusercontent.com/citation-style-language/styles/master/china-national-standard-gb-t-7714-2025-numeric.csl",
+      "retrievedAt": "2026-12-09",
+      "sha256": "3b5ab6249ce23b57954c9a4a67e0df422d8759b0573cae7e7de2f2ef94895faf"
+    },
+    {
       "name": "association-for-computing-machinery",
       "source": "https://raw.githubusercontent.com/citation-style-language/styles/master/association-for-computing-machinery.csl",
       "sha256": "085a33eac864b8a88cfcac2ff25929d038d82a5227b15bdd3b23309d1c418771"

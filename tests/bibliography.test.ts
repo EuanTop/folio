@@ -79,7 +79,7 @@ test('BibTeX 保留中文标题、学校、出版说明和作者，并标明中�
   const text = structuredExport([thesis], 'bibtex');
   expect(text).toContain('@mastersthesis{王2026字体-1,');
   expect(text).toContain('author = {王, 小明}');
-  expect(text).toContain('title = {中文字体：设计与实践}');
+  expect(text).toContain('title = {{中文字体：设计与实践}}');
   expect(text).toContain('school = {北京师范大学}');
   expect(text).toContain('howpublished = {校内出版 \\& 论文存档}');
   expect(text).toContain('language = {chinese}');
@@ -150,6 +150,40 @@ test.each(['ris', 'json'] as const)('%s 导出再导入', (format) => {
   const p = parseReferences(structuredExport([paper], format))[0];
   expect(p.title).toBe(paper.title);
   expect(p.year).toBe(2021);
+});
+test('BibTeX protects scientific names and preserves dates and article IDs', () => {
+  const title = 'FontCLIP: A semantic typography model';
+  const data = {
+    ...paper,
+    title,
+    pages: '',
+    number: 'e15043',
+    issuedDate: '2024-04-30',
+    accessedDate: '2026-12-09',
+    url: 'https://example.test/字体',
+  };
+  const bibtex = structuredExport([data], 'bibtex');
+  expect(bibtex).toContain('title = {{FontCLIP:');
+  expect(bibtex).toContain('eid = {e15043}');
+  expect(bibtex).not.toContain('pages = {e15043}');
+  expect(bibtex).not.toContain('articleno =');
+  expect(bibtex).toContain('date = {2024-04-30}');
+  expect(bibtex).toContain('urldate = {2026-12-09}');
+  expect(bibtex).not.toContain('howpublished');
+  expect(parseReferences(bibtex)[0]).toMatchObject({
+    number: 'e15043',
+    issuedDate: '2024-04-30',
+    accessedDate: '2026-12-09',
+  });
+  expect(
+    structuredExport([{ ...data, type: 'thesis', genre: '', publisher: '天津美术学院' }], 'bibtex'),
+  ).toContain('school = {天津美术学院}');
+});
+test('BibTeX rejects unstable or case-conflicting citation keys', () => {
+  expect(() => structuredExport([{ ...paper, citekey: 'bad key' }], 'bibtex')).toThrow(/bad key/);
+  expect(() =>
+    structuredExport([paper, { ...paper, id: 'other', citekey: 'Wang2021vector' }], 'bibtex'),
+  ).toThrow(/Conflicting BibTeX keys/);
 });
 test('RTF 转义 Unicode、花括号与反斜杠', () => {
   const result = exportRTF('中文{test}\\');

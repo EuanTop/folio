@@ -3,6 +3,7 @@ import { addPaper, findMatchingPaper } from './library-operations.ts';
 import { authorName } from './item-types.ts';
 import { normalizeDOI, toCSL, type Library, type Paper } from './model.ts';
 import { updateNotes } from './notes.ts';
+import { applyReferenceCorrection, type ReferenceCorrection } from './reference-correction.ts';
 
 export const InspectParams = z
   .object({
@@ -11,6 +12,7 @@ export const InspectParams = z
     limit: z.number().int().min(1).max(100).default(25),
     includeNotes: z.boolean().default(false),
     includeAttachments: z.boolean().default(false),
+    includeMetadataHistory: z.boolean().default(false),
     query: z.string().trim().min(1).max(500).optional(),
     category: z.string().trim().min(1).max(256).optional(),
     hasNotes: z.boolean().optional(),
@@ -92,12 +94,16 @@ export function inspectAgentWorkspace(db: Library, input: z.input<typeof Inspect
       return {
         id: paper.id,
         citekey: paper.citekey,
+        updatedAt: paper.updatedAt,
         ...metadata(paper),
         categories: membership.categoryIds.map((id) => categories.get(id)!),
         ...(params.includeNotes
           ? { notes: paper.notes, notesUpdatedAt: paper.notesUpdatedAt }
           : {}),
         ...(params.includeAttachments ? { attachments: paper.attachments } : {}),
+        ...(params.includeMetadataHistory
+          ? { metadataCorrections: paper.metadataCorrections ?? [] }
+          : {}),
       };
     });
   const end = params.offset + records.length;
@@ -128,7 +134,20 @@ export type PreparedUpdate = {
     | { mode: 'replace'; markdown: string; expectedNotesUpdatedAt: string };
   attachments: PreparedAttachment[];
   links: { name: string; url: string }[];
+  metadata?: ReferenceCorrection;
 };
+
+export function agentCorrectionState(db: Library, workspaceId: string, updates: PreparedUpdate[]) {
+  const references = workspaceReferences(db, workspaceId);
+  return JSON.stringify(
+    updates.flatMap(({ reference, metadata }) => {
+      if (!metadata) return [];
+      const { paper } = selectReference(references, reference);
+      const { title, authors, containerTitle, doi, issuedDate, year } = paper;
+      return [[paper.id, title, authors, containerTitle, doi, issuedDate, year]];
+    }),
+  );
+}
 
 function selectReference(
   references: ReturnType<typeof workspaceReferences>,
@@ -254,6 +273,8 @@ export function updateAgentReferences(
     const note = update.note;
     if (note?.mode === 'replace' && note.expectedNotesUpdatedAt !== paper.notesUpdatedAt)
       throw Error('Notes have changed. Read the reference again before replacing its notes.');
+    const metadataCorrection =
+      update.metadata && applyReferenceCorrection(db, paper, update.metadata);
     let markdown = note?.mode === 'replace' ? note.markdown : paper.notes;
     if (note?.mode === 'append') markdown = appendParagraph(markdown, note.markdown);
     for (const link of update.links) markdown = appendParagraph(markdown, evidenceLink(link));
@@ -274,11 +295,13 @@ export function updateAgentReferences(
       notesUpdatedAt: paper.notesUpdatedAt,
       attachmentsAdded,
       attachmentCount: paper.attachments.length,
+      ...(metadataCorrection ? { metadataCorrection, updatedAt: paper.updatedAt } : {}),
     };
   });
   return {
     updated: records.filter(
-      (r) => r.notesChanged || r.categoryAssignmentsAdded || r.attachmentsAdded,
+      (r) =>
+        r.notesChanged || r.categoryAssignmentsAdded || r.attachmentsAdded || r.metadataCorrection,
     ).length,
     records,
   };

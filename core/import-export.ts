@@ -24,7 +24,15 @@ export function paperFromCSL(item: any): Partial<Paper> & { title: string } {
     values?.map((a) =>
       a.literal
         ? { literal: String(a.literal), family: '', given: '' }
-        : { family: String(a.family || ''), given: String(a.given || '') },
+        : {
+            family: String(a.family || ''),
+            given: String(a.given || ''),
+            ...(a['dropping-particle'] && { 'dropping-particle': String(a['dropping-particle']) }),
+            ...(a['non-dropping-particle'] && {
+              'non-dropping-particle': String(a['non-dropping-particle']),
+            }),
+            ...(a.suffix && { suffix: String(a.suffix) }),
+          },
     ) || [];
   const fields = Object.fromEntries(BIBLIO_FIELDS.map((f) => [f.key, String(item[f.csl] ?? '')]));
   return {

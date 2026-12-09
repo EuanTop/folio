@@ -84,8 +84,8 @@ export function AgentSettings({ notify }: { notify: (text: string) => void }) {
       <h3>{text('本机 Agent', 'Local agent')}</h3>
       <p className="micro muted">
         {text(
-          '允许本机 Agent 读取所选空间的条目、笔记及附件清单，并导入文献、分类和引用依据。已在多个空间共享的文献会同步显示新增笔记和附件。',
-          'Allow a local agent to read references, notes and attachment details in one workspace, and to import references, categories and evidence. Notes and attachments on shared references are visible in all their workspaces.',
+          '授权本机 Agent 读取、导入和更新所选空间的文献。共享文献的书目信息、笔记和附件会在它所属的所有空间显示。',
+          'Allow local agents to read, import and update references in the selected workspace. Metadata, notes and attachments on a shared reference are visible in all its workspaces.',
         )}
       </p>
       <label>

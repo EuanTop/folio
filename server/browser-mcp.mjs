@@ -32,7 +32,44 @@ const record = z.object({
   attachments: z.array(attachment).max(10).optional(),
 });
 const citekey = z.string().min(1).max(3000).describe('Exact Folio citation key.');
+const metadata = z.strictObject({
+  expectedUpdatedAt: z
+    .string()
+    .min(1)
+    .max(100)
+    .describe('Current updatedAt from inspect_workspace.'),
+  source: z.strictObject({
+    url: z
+      .string()
+      .max(4000)
+      .pipe(z.url({ protocol: /^https?$/ })),
+    note: z.string().trim().min(1).max(4000).describe('Explain which fields the source supports.'),
+  }),
+  changes: z.strictObject({
+    title: z.string().trim().min(1).max(3000).optional(),
+    authors: z
+      .array(
+        z.strictObject({
+          family: z.string().optional(),
+          given: z.string().optional(),
+          literal: z.string().optional(),
+          'dropping-particle': z.string().optional(),
+          'non-dropping-particle': z.string().optional(),
+          suffix: z.string().optional(),
+        }),
+      )
+      .max(200)
+      .optional(),
+    containerTitle: z.string().max(3000).optional(),
+    doi: z.string().max(400).optional(),
+    issuedDate: z
+      .string()
+      .regex(/^$|^\d{4}(?:-\d{2}(?:-\d{2})?)?$/)
+      .optional(),
+  }),
+});
 const update = z.strictObject({
+  metadata: metadata.optional().describe('Source-backed corrections. Preview before applying.'),
   reference: z
     .union([z.strictObject({ id: z.string().min(1).max(256) }), z.strictObject({ citekey })])
     .describe('Select one existing reference by its Folio ID or exact citation key.'),
@@ -91,6 +128,13 @@ function register(name, description, inputSchema, handler) {
 }
 
 register(
+  'list_citation_styles',
+  'List built-in and imported CSL styles and their versions in this browser installation.',
+  target,
+  (input) => request('list_citation_styles', input),
+);
+
+register(
   'list_connections',
   'Discover explicitly enabled Folio workspaces in local browser profiles. Use both returned IDs for subsequent calls.',
   {},
@@ -135,6 +179,7 @@ register(
     limit: z.number().int().min(1).max(100).default(20),
     includeNotes: z.boolean().default(false),
     includeAttachments: z.boolean().default(false),
+    includeMetadataHistory: z.boolean().default(false),
     query: z
       .string()
       .trim()
@@ -171,19 +216,29 @@ register(
 
 register(
   'export_citations',
-  'Export exact citation keys from one authorized workspace with Folio’s own exporter. Returns { format, content } with BibTeX or formatted plain text.',
+  'Export exact citation keys as BibTeX or formatted plain text. gbt7714 uses the 2015 style. With format text, pass an exact styleId from list_citation_styles.',
   {
     ...target,
     citekeys: z.array(citekey).min(1).max(500),
-    format: z.enum(['bibtex', 'gbt7714', 'apa', 'acm']),
+    format: z.enum(['bibtex', 'gbt7714', 'gbt2015', 'gbt2025', 'apa', 'acm', 'text']),
+    styleId: z.string().min(1).max(100).optional(),
   },
   (input) => request('export_citations', input),
 );
 
 register(
   'update_references',
-  'Update evidence and add categories for 1–25 existing references in one authorized workspace. Supply at least one change per reference. The batch is atomic. Notes and attachments belong to the shared reference. Keep the request under 750,000 UTF-8 bytes.',
-  { ...target, updates: z.array(update).min(1).max(MAX_RECORDS) },
+  'Update evidence, categories or bibliographic metadata for 1–25 existing references in one authorized workspace. Use preview to read the changes before apply. Metadata applies require the expected reference timestamp. The batch is atomic.',
+  {
+    ...target,
+    updates: z.array(update).min(1).max(MAX_RECORDS),
+    mode: z.enum(['preview', 'apply']).optional(),
+    previewToken: z
+      .string()
+      .regex(/^[0-9a-f]{64}$/)
+      .optional()
+      .describe('Token returned by preview for the same metadata corrections.'),
+  },
   (input) => request('update_references', input),
 );
 

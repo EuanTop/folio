@@ -1,11 +1,11 @@
 import { Cite, plugins } from '@citation-js/core';
 import '@citation-js/plugin-bibtex';
 import { toCSL, type Paper } from './model.ts';
+import { articleNumber, citationKeyProblems, isWebReference } from './citation-export.ts';
 
-type CitationName = { literal: string } | { family: string; given: string };
-type BibTeXEntry = { type: string; label: string; properties: Record<string, string> };
+type CitationName = { literal: string } | Omit<Paper['authors'][number], 'literal'>;
+type BibTeXEntry = { type: string; properties: Record<string, string> };
 
-const webTypes = new Set(['webpage', 'post-weblog', 'post']);
 const siteNames = new Map([
   ['shanghaitype.org', '上海活字'],
   ['blog.justfont.com', 'justfont'],
@@ -60,9 +60,21 @@ function siteAuthor(paper: Paper) {
 }
 
 function bibtexCreators(creators: Paper['authors']) {
-  return creators.flatMap<CitationName>(({ literal, family, given }) => {
+  return creators.flatMap<CitationName>(({ literal, family, given, ...parts }) => {
     if (literal?.trim()) return [{ literal: texText(literal) }];
-    if (family.trim() || given.trim()) return [{ family: texText(family), given: texText(given) }];
+    if (family.trim() || given.trim()) {
+      const prefix = [parts['dropping-particle'], parts['non-dropping-particle']]
+        .filter(Boolean)
+        .join(' ');
+      return [
+        {
+          family: texText(family),
+          given: texText(given),
+          ...(prefix && { 'non-dropping-particle': texText(prefix) }),
+          ...(parts.suffix && { suffix: texText(parts.suffix) }),
+        },
+      ];
+    }
     return [];
   });
 }
@@ -74,7 +86,7 @@ function bibtexItem(paper: Paper) {
     if (typeof value === 'string') item[field] = texText(value);
   }
   const authors = bibtexCreators(paper.authors);
-  if (!authors.length && webTypes.has(paper.type)) {
+  if (!authors.length && isWebReference(paper)) {
     const site = siteAuthor(paper);
     if (site) authors.push({ literal: texText(site) });
   }
@@ -97,6 +109,8 @@ function isChinese(paper: Paper) {
 }
 
 export function exportBibTeX(papers: Paper[]) {
+  const problems = citationKeyProblems(papers);
+  if (problems.length) throw Error(problems.join('\n'));
   const { format } = plugins.config.get('@bibtex');
   const previous = format.asciiOnly;
   format.asciiOnly = false;
@@ -105,23 +119,44 @@ export function exportBibTeX(papers: Paper[]) {
       format: 'object',
     }) as unknown as BibTeXEntry[];
     return entries
-      .map(({ type, label, properties }, index) => {
+      .map(({ type, properties }, index) => {
         const paper = papers[index]!;
+        // Protect proper names at the start of titles as well as later words.
+        if (properties.title) properties.title = '{' + properties.title + '}';
         if (isChinese(paper)) properties.language = 'chinese';
+        if (paper.issuedDate) properties.date = paper.issuedDate;
+        if (paper.accessedDate) properties.urldate = paper.accessedDate;
+        const suppliedNumber = articleNumber(paper);
+        const number = suppliedNumber ? texText(suppliedNumber) : properties.eid;
+        if (number) {
+          properties.eid = number;
+          if (properties.pages === number) delete properties.pages;
+        }
+        if (/^\d+$/.test(paper.numberOfPages) && Number(paper.numberOfPages) > 0)
+          properties.numpages = paper.numberOfPages;
+        if (paper.type === 'paper-conference' && paper.publisher)
+          properties.publisher = texText(paper.publisher);
+        if (paper.type === 'thesis') {
+          if (paper.publisher) properties.school = texText(paper.publisher);
+          if (type !== 'phdthesis' && type !== 'mastersthesis') {
+            // Classic BibTeX has no generic thesis entry. Override the default degree label.
+            type = /博士|doctor|ph\.?\s*d/i.test(paper.genre) ? 'phdthesis' : 'mastersthesis';
+            properties.type = texText(paper.genre || (isChinese(paper) ? '学位论文' : 'Thesis'));
+          }
+        }
         const howpublished = paper.extraCSL.howpublished;
         if (typeof howpublished === 'string' && howpublished.trim()) {
-          properties.howpublished = /^https?:\/\//i.test(howpublished)
-            ? '\\url{' + encodeBibTeXURL(howpublished) + '}'
-            : texText(howpublished);
+          if (/^https?:\/\//i.test(howpublished.trim())) {
+            properties.url ||= encodeBibTeXURL(howpublished.trim());
+            delete properties.howpublished;
+          } else properties.howpublished = texText(howpublished);
         } else if (properties.url && properties.howpublished === properties.url) {
-          properties.howpublished = '\\url{' + properties.url + '}';
+          delete properties.howpublished;
         }
         const fields = Object.entries(properties).map(
           ([field, value]) => `\t${field} = {${value}},\n`,
         );
-        // Folio generates valid keys with hyphens that Citation.js may replace.
-        const key = /^[\p{L}\p{M}\p{N}_.:+/-]+$/u.test(paper.citekey) ? paper.citekey : label;
-        return `@${type}{${key},\n${fields.join('')}}\n`;
+        return `@${type}{${paper.citekey},\n${fields.join('')}}\n`;
       })
       .join('');
   } finally {

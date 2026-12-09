@@ -17,7 +17,7 @@ for name in ['package-lock.json', 'extension/package.json', 'extension/package-l
         assert obj['packages']['']['version'] == version, name
 assert not any(re.search(r'localhost|127\.0\.0\.1', p) for p in manifest['host_permissions'])
 assert (built / 'formatter.wasm').stat().st_size > 1000
-assert len(list((built / 'styles').glob('*.csl'))) == 7
+assert len(list((built / 'styles').glob('*.csl'))) == 8
 assert len(list((built / 'styles').glob('locales-*.xml'))) == 2
 for file in built.rglob('*'):
     if file.suffix not in {'.js', '.html'}:

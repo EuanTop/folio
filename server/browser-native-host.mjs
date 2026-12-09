@@ -53,6 +53,7 @@ async function handle(socket) {
           'import_references',
           'inspect_workspace',
           'export_citations',
+          'list_citation_styles',
           'update_references',
         ].includes(request.method) ||
         !request.params ||

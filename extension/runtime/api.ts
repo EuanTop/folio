@@ -2,13 +2,20 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { BrowserStore, attachment, saveAttachment, getValue, putValue } from './store.ts';
 import { addPaper, validateRelations } from '../../core/library-operations.ts';
-import { LibrarySchema, PaperSchema, STYLES } from '../../core/model.ts';
+import { LibrarySchema, PaperSchema } from '../../core/model.ts';
 import { normalizeItemType, ITEM_TYPES } from '../../core/item-types.ts';
 import { updateNotes } from '../../core/notes.ts';
 import { uiLocale } from '../../core/locale.ts';
 import { loadDemoWorkspace } from '../../core/demo.ts';
 import { markManualMetricChanges } from '../../core/journal-metrics.ts';
-import { formatBibliography, exportRTF } from './format.ts';
+import {
+  formatBibliography,
+  exportRTF,
+  importCitationStyle,
+  listCitationStyles,
+} from './format.ts';
+import { MAX_CSL_BYTES } from '../../core/citation-style.ts';
+import { bibliographyWarnings } from '../../core/citation-export.ts';
 import { parseReferences, structuredExport } from '../../core/import-export.ts';
 import { ProviderSchema } from '../../core/sync-types.ts';
 import { resolveMetadata } from './metadata.ts';
@@ -41,7 +48,11 @@ app.get('/api/library', async (c) => {
   const db = await store.read();
   return c.json(c.req.query('after') === String(db.revision) ? null : db);
 });
-app.get('/api/styles', (c) => c.json(STYLES));
+app.get('/api/styles', async (c) => c.json(await listCitationStyles()));
+app.post('/api/styles', async (c) => {
+  const { xml } = z.object({ xml: z.string().min(1).max(MAX_CSL_BYTES) }).parse(await c.req.json());
+  return c.json(await importCitationStyle(xml));
+});
 
 app.get('/api/journal-metrics', async (c) => c.json(await journalMetrics.status()));
 app.post('/api/journal-metrics/connect', async (c) => {
@@ -213,7 +224,9 @@ app.patch('/api/papers/:id', async (c) => {
           : existing.notesUpdatedAt,
         id: existing.id,
         createdAt: existing.createdAt,
-        updatedAt: new Date().toISOString(),
+        updatedAt: new Date(
+          Math.max(Date.now(), (Date.parse(existing.updatedAt) || 0) + 1),
+        ).toISOString(),
       });
       return db.papers[index];
     }),
@@ -297,16 +310,21 @@ app.post('/api/export', async (c) => {
     return paper;
   });
   if (['bibtex', 'ris', 'json'].includes(format))
-    return c.json({ content: structuredExport(papers, format as 'bibtex' | 'ris' | 'json') });
+    return c.json({
+      content: structuredExport(papers, format as 'bibtex' | 'ris' | 'json'),
+      warnings: bibliographyWarnings(papers),
+    });
   const result = await formatBibliography(papers, style);
   return c.json({
+    citationStyle: result.citationStyle,
+    warnings: result.warnings,
     content:
       format === 'html'
         ? '<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>参考文献</title><style>.csl-entry{margin-bottom:1em;line-height:1.6}</style><body>' +
           result.html +
           '</body></html>'
         : format === 'rtf'
-          ? exportRTF(result.text)
+          ? exportRTF(result.entries)
           : result.text,
   });
 });
